@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/anatol-x-logo.png" alt="Anatol-X logo" width="180">
+<img src="assets/logo.png" alt="Anatol-X logo" width="180">
 
 # Anatol-X Linux
 
