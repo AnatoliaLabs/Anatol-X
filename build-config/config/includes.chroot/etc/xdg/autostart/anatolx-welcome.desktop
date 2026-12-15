@@ -1,0 +1,12 @@
+[Desktop Entry]
+X-GNOME-Autostart-enabled=true
+Type=Application
+Name=Anatol-X Welcome
+Name[tr]=Anatol-X Hoş Geldiniz
+Comment=Anatol-X Hoş Geldiniz Sihirbazı
+Exec=python3 /usr/bin/anatolx_welcome.py
+Icon=/usr/share/icons/anatolx/logo.png
+Terminal=false
+Categories=System;Settings;
+X-KDE-autostart-after=panel
+StartupNotify=true

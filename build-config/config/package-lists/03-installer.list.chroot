@@ -1,0 +1,14 @@
+# Calamares Sistem Yukleyicisi & Bolumleme Araclari
+calamares
+calamares-settings-debian
+partitionmanager
+qml6-module-qtquick
+qml6-module-qtquick-window
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
+os-prober
+cryptsetup
+keyutils
+dosfstools
+mtools
+efibootmgr

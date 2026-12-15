@@ -1,0 +1,20 @@
+[Default Applications]
+x-scheme-handler/http=anatolium.desktop;
+x-scheme-handler/https=anatolium.desktop;
+text/html=anatolium.desktop;
+application/xhtml+xml=anatolium.desktop;
+audio/mpeg=com.cobblestone.cobblestone.desktop;
+audio/mp3=com.cobblestone.cobblestone.desktop;
+audio/x-mp3=com.cobblestone.cobblestone.desktop;
+audio/flac=com.cobblestone.cobblestone.desktop;
+audio/x-flac=com.cobblestone.cobblestone.desktop;
+audio/ogg=com.cobblestone.cobblestone.desktop;
+audio/opus=com.cobblestone.cobblestone.desktop;
+audio/x-vorbis+ogg=com.cobblestone.cobblestone.desktop;
+audio/mp4=com.cobblestone.cobblestone.desktop;
+audio/x-m4a=com.cobblestone.cobblestone.desktop;
+audio/aac=com.cobblestone.cobblestone.desktop;
+audio/wav=com.cobblestone.cobblestone.desktop;
+audio/x-wav=com.cobblestone.cobblestone.desktop;
+audio/aiff=com.cobblestone.cobblestone.desktop;
+audio/x-aiff=com.cobblestone.cobblestone.desktop;

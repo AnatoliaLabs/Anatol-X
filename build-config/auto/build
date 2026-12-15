@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+# Archive cleanup can use the signed-by key before includes.chroot is copied.
+# The binary stage may also restore the pristine cache/bootstrap as its outer
+# build chroot, so seed both locations after bootstrap has saved its cache.
+lb bootstrap "${@}"
+for root in chroot cache/bootstrap; do
+    [ -d "$root" ] || continue
+    install -D -m 0644 config/archives/liquorix.key.chroot \
+        "$root/usr/share/keyrings/liquorix-archive-keyring.asc"
+done
+
+# Run the usual remaining live-build stages without bootstrapping a second time.
+lb chroot "${@}"
+lb installer "${@}"
+lb binary "${@}"
+lb source "${@}"

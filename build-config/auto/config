@@ -1,0 +1,30 @@
+#!/bin/sh
+# The chroot needs CA roots before live-build first refreshes HTTPS archives.
+lb config noauto \
+    --mode debian \
+    --distribution trixie \
+    --architecture amd64 \
+    --debootstrap-options "--include=ca-certificates" \
+    --archive-areas "main contrib non-free non-free-firmware" \
+    --parent-mirror-bootstrap "http://deb.debian.org/debian/" \
+    --parent-mirror-chroot "http://deb.debian.org/debian/" \
+    --parent-mirror-chroot-security "http://deb.debian.org/debian-security/" \
+    --parent-mirror-binary "http://deb.debian.org/debian/" \
+    --parent-mirror-binary-security "http://deb.debian.org/debian-security/" \
+    --mirror-bootstrap "http://deb.debian.org/debian/" \
+    --mirror-chroot "http://deb.debian.org/debian/" \
+    --mirror-chroot-security "http://deb.debian.org/debian-security/" \
+    --mirror-binary "http://deb.debian.org/debian/" \
+    --mirror-binary-security "http://deb.debian.org/debian-security/" \
+    --backports true \
+    --security true \
+    --updates true \
+    --binary-images iso-hybrid \
+    --bootloaders "grub-pc,grub-efi" \
+    --iso-application "Anatol-X Linux" \
+    --iso-publisher "Anatolia Labs" \
+    --iso-volume "ANATOLX_LIVE" \
+    --memtest none \
+    --linux-flavours liquorix-amd64 \
+    --linux-packages "linux-image linux-headers" \
+    "${@}"

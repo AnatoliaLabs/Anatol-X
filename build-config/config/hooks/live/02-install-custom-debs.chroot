@@ -1,0 +1,149 @@
+#!/bin/sh
+set -e
+
+configure_welcome_autostart() {
+    WELCOME_PKG="$1"
+    echo "--> [Anatol-X] Hoş geldin uygulaması her açılışta çalışacak şekilde ayarlanıyor: $WELCOME_PKG"
+
+    mkdir -p /etc/xdg/autostart /usr/share/applications
+
+    # KDE'nin kendi hoş geldin uygulamasının olası kalıntılarını temizle
+    rm -f /etc/xdg/autostart/*plasma-welcome* \
+          /usr/share/applications/org.kde.plasma-welcome.desktop
+
+    PKG_FILES=$(dpkg -L "$WELCOME_PKG" 2>/dev/null || true)
+
+    # Paket içindeki çalıştırılabilir dosyalara okuma/çalıştırma izni ver
+    printf '%s\n' "$PKG_FILES" | while IFS= read -r f; do
+        case "$f" in
+            /usr/bin/*|/usr/local/bin/*|*/welcome.py)
+                [ -f "$f" ] && chmod +rx "$f" || true
+                ;;
+            /usr/share/*welcome*|/opt/*welcome*)
+                [ -d "$f" ] && chmod -R +rX "$f" || true
+                ;;
+        esac
+    done
+
+    APP_DESKTOP_FILE=$(printf '%s\n' "$PKG_FILES" | grep -E '^/usr/share/applications/.*\.desktop$' | head -n 1 || true)
+    AUTOSTART_FILE=$(printf '%s\n' "$PKG_FILES" | grep -E '^/etc/xdg/autostart/.*\.desktop$' | head -n 1 || true)
+
+    # Doğrudan pencereyi açan menü başlatıcısını (/usr/share/applications/*.desktop) tercih et;
+    # böylece her açılışta koşulsuz olarak pencere açılır ve çift autostart oluşmaz.
+    TARGET_AUTOSTART=""
+    if [ -n "$APP_DESKTOP_FILE" ] && [ -f "$APP_DESKTOP_FILE" ]; then
+        if [ -n "$AUTOSTART_FILE" ] && [ "$AUTOSTART_FILE" != "/etc/xdg/autostart/$(basename "$APP_DESKTOP_FILE")" ]; then
+            rm -f "$AUTOSTART_FILE"
+        fi
+        TARGET_AUTOSTART="/etc/xdg/autostart/$(basename "$APP_DESKTOP_FILE")"
+        cp -f "$APP_DESKTOP_FILE" "$TARGET_AUTOSTART"
+    elif [ -n "$AUTOSTART_FILE" ] && [ -f "$AUTOSTART_FILE" ]; then
+        TARGET_AUTOSTART="$AUTOSTART_FILE"
+    else
+        # Paket içinde .desktop dosyası yoksa çalıştırılabilir komutu otomatik bulup oluştur
+        WELCOME_BIN=""
+        for f in $(printf '%s\n' "$PKG_FILES" | grep -E '^(/usr/bin/|/usr/local/bin/).+' || true); do
+            if [ -f "$f" ]; then
+                WELCOME_BIN="$f"
+                break
+            fi
+        done
+        if [ -z "$WELCOME_BIN" ]; then
+            WELCOME_PY=$(printf '%s\n' "$PKG_FILES" | grep -E '/welcome\.py$' | head -n 1 || true)
+            if [ -n "$WELCOME_PY" ] && [ -f "$WELCOME_PY" ]; then
+                WELCOME_BIN="python3 $WELCOME_PY"
+            fi
+        fi
+
+        if [ -n "$WELCOME_BIN" ]; then
+            TARGET_AUTOSTART="/etc/xdg/autostart/${WELCOME_PKG}.desktop"
+            cat > "/usr/share/applications/${WELCOME_PKG}.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Anatol-X Hoş Geldiniz
+Comment=Anatol-X Hoş Geldiniz Uygulaması
+Exec=${WELCOME_BIN}
+Icon=/usr/share/icons/anatolx/logo.png
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true
+EOF
+            chmod 644 "/usr/share/applications/${WELCOME_PKG}.desktop"
+            cp -f "/usr/share/applications/${WELCOME_PKG}.desktop" "$TARGET_AUTOSTART"
+        fi
+    fi
+
+    if [ -n "$TARGET_AUTOSTART" ] && [ -f "$TARGET_AUTOSTART" ]; then
+        # Eğer uygulama kodu ilk çalıştırmadan sonra kendisini kapatıp --force bekliyorsa --force ekle
+        NEEDS_FORCE=0
+        for pyf in $(printf '%s\n' "$PKG_FILES" | grep -E '\.py$' || true); do
+            if [ -f "$pyf" ] && grep -q 'set_show_on_startup(False)' "$pyf" 2>/dev/null && grep -q -- '--force' "$pyf" 2>/dev/null; then
+                NEEDS_FORCE=1
+                break
+            fi
+        done
+        if [ "$NEEDS_FORCE" = "1" ] && ! grep -q -- '--force' "$TARGET_AUTOSTART" 2>/dev/null; then
+            sed -i 's/^Exec=\(.*\)$/Exec=\1 --force/' "$TARGET_AUTOSTART"
+        fi
+
+        # KDE Plasma dahil her oturum açılışında çalışmasını engelleyebilecek kısıtları kaldır
+        sed -i \
+            -e '/^Hidden[[:space:]]*=/d' \
+            -e '/^NoDisplay[[:space:]]*=/d' \
+            -e '/^OnlyShowIn[[:space:]]*=/d' \
+            -e '/^NotShowIn[[:space:]]*=/d' \
+            -e '/^X-KDE-autostart-condition[[:space:]]*=/d' \
+            -e '/^X-KDE-autostart-after[[:space:]]*=/d' \
+            -e '/^X-GNOME-Autostart-enabled[[:space:]]*=/d' \
+            "$TARGET_AUTOSTART"
+        sed -i '/^\[Desktop Entry\]/a X-KDE-autostart-after=panel\nX-GNOME-Autostart-enabled=true' "$TARGET_AUTOSTART"
+        chmod 644 "$TARGET_AUTOSTART"
+        echo "    + Autostart etkinleştirildi: $TARGET_AUTOSTART"
+    fi
+}
+
+# includes.chroot ile yerleştirilen signed-by anahtarı ve kaynak tanımı kullanılır.
+# İndeks veya imza hatasında eski önbellekle devam etmek yerine derlemeyi durdur.
+export DEBIAN_FRONTEND=noninteractive
+apt-get update --error-on=any
+
+echo "--> [Anatol-X] Sistem ve uygulamalar imzalı APT deposundan kuruluyor..."
+apt-get install -y --no-install-recommends \
+    -o Dpkg::Options::="--force-confdef" \
+    -o Dpkg::Options::="--force-confold" \
+    anatolx-keyring anatolx-system anatolx-desktop \
+    anatolium ax-center anatolx-welcome cobblestone forge nexo
+
+configure_welcome_autostart anatolx-welcome
+
+# Anatolium tarayıcı kuruluysa sistem genelinde varsayılan tarayıcı (x-www-browser / gnome-www-browser) olarak tanımla
+if [ -x /usr/bin/anatolium ]; then
+    update-alternatives --install /usr/bin/x-www-browser x-www-browser /usr/bin/anatolium 200 || true
+    update-alternatives --set x-www-browser /usr/bin/anatolium || true
+    update-alternatives --install /usr/bin/gnome-www-browser gnome-www-browser /usr/bin/anatolium 200 || true
+    update-alternatives --set gnome-www-browser /usr/bin/anatolium || true
+fi
+
+# KDE plasma-welcome paketinin sonradan da kesinlikle yüklü kalmadığını doğrula
+if dpkg-query -W -f='${db:Status-Status}\n' plasma-welcome 2>/dev/null | grep -qx "installed"; then
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y plasma-welcome || dpkg --purge --force-all plasma-welcome || true
+fi
+rm -f /etc/xdg/autostart/*plasma-welcome* \
+      /usr/share/applications/org.kde.plasma-welcome.desktop \
+      /usr/share/metainfo/org.kde.plasma-welcome.appdata.xml \
+      /usr/bin/plasma-welcome \
+      /usr/lib/*/qt6/plugins/kf6/kded/kded_plasma-welcome.so || true
+
+# Masaüstü ve ikon önbelleklerini güncelle
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications 2>/dev/null || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -d /usr/share/icons/hicolor ]; then
+    gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
+fi
+
+# Yeni kurulan paketlerin olası initramfs bileşenlerini yansıt
+update-initramfs -u -k all
+
+echo "--> [Anatol-X] APT paketlerinin kurulumu tamamlandı."

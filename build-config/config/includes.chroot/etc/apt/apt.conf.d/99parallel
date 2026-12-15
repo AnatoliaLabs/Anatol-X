@@ -1,0 +1,4 @@
+Acquire::http::Pipeline-Depth "10";
+Acquire::Queue-Mode "host";
+Acquire::Languages "none";
+APT::Acquire::Retries "3";

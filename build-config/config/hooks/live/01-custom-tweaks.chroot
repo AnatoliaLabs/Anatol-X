@@ -1,0 +1,366 @@
+#!/bin/sh
+set -e
+
+# 1. İstenmeyen Tarayıcıları, KWallet'ı ve KDE Hoş Geldiniz Uygulamasını Tek Tek Güvenle Temizle
+echo "--> Eski tarayıcılar, cüzdan servisleri ve KDE plasma-welcome kaldırılıyor..."
+export DEBIAN_FRONTEND=noninteractive
+for pkg in firefox-esr firefox konqueror falkon kwalletmanager libkf6wallet-bin plasma-welcome papirus-icon-theme; do
+    if dpkg-query -W -f='${db:Status-Status}\n' "$pkg" 2>/dev/null | grep -qx "installed"; then
+        apt-get purge -y "$pkg" || dpkg --purge --force-all "$pkg" || true
+    fi
+done
+apt-get autoremove --purge -y || true
+rm -f /etc/xdg/autostart/*kwallet* \
+      /etc/xdg/autostart/*plasma-welcome* \
+      /usr/share/applications/org.kde.plasma-welcome.desktop \
+      /usr/share/metainfo/org.kde.plasma-welcome.appdata.xml \
+      /usr/bin/plasma-welcome \
+      /usr/lib/*/qt6/plugins/kf6/kded/kded_plasma-welcome.so || true
+
+# Dağıtım sürüm bilgisini (/etc/os-release ve /usr/lib/os-release) eşitle
+if [ -f /etc/os-release ] && [ ! -L /etc/os-release ]; then
+    cp -f /etc/os-release /usr/lib/os-release
+    chmod 644 /etc/os-release /usr/lib/os-release
+fi
+
+# 2. Flathub deposunu sistem geneline ekle; ONLYOFFICE ve diger Flatpak
+# uygulamalari icin gereklidir. Hatalari gizleme.
+echo "--> Flathub deposu ekleniyor..."
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+# 3. Canlı Kullanıcı İzinleri
+echo "%sudo ALL=(ALL:ALL) NOPASSWD: ALL" >> /etc/sudoers
+
+# 4. KInfoCenter ve Başlat Menüsü Logosu (logo.png — KDE varsayılan tekli alt panel düzeni korunur)
+if [ -f /usr/share/icons/anatolx/logo.png ]; then
+    chmod 644 /usr/share/icons/anatolx/logo.png
+    mkdir -p /usr/share/pixmaps
+    cp -f /usr/share/icons/anatolx/logo.png /usr/share/pixmaps/anatolx-logo.png
+    cp -f /usr/share/icons/anatolx/logo.png /usr/share/pixmaps/distributor-logo.png
+
+    for sz in 32x32 48x48 64x64 128x128 256x256 512x512; do
+        mkdir -p "/usr/share/icons/hicolor/${sz}/apps"
+        cp -f /usr/share/icons/anatolx/logo.png "/usr/share/icons/hicolor/${sz}/apps/anatolx-logo.png"
+        cp -f /usr/share/icons/anatolx/logo.png "/usr/share/icons/hicolor/${sz}/apps/distributor-logo.png"
+    done
+
+    gtk-update-icon-cache -f /usr/share/icons/hicolor || true
+
+    # Kickoff ve Kicker başlat menülerinin varsayılan ikonunu logo.png yap
+    for kxml in \
+        /usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/config/main.xml \
+        /usr/share/plasma/plasmoids/org.kde.plasma.kicker/contents/config/main.xml; do
+        if [ -f "$kxml" ]; then
+            if ! dpkg-divert --list "$kxml" | grep -qF "$kxml"; then
+                dpkg-divert --package anatolx-desktop --add --rename --divert "${kxml}.distrib" "$kxml"
+                cp -a "${kxml}.distrib" "$kxml"
+            fi
+            sed -i 's|<default>start-here-kde[^<]*</default>|<default>file:///usr/share/icons/anatolx/logo.png</default>|g' "$kxml"
+        fi
+    done
+
+    KTOOLS="/usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/code/tools.js"
+    if [ -f "$KTOOLS" ]; then
+        if ! dpkg-divert --list "$KTOOLS" | grep -qF "$KTOOLS"; then
+            dpkg-divert --package anatolx-desktop --add --rename --divert "${KTOOLS}.distrib" "$KTOOLS"
+            cp -a "${KTOOLS}.distrib" "$KTOOLS"
+        fi
+        sed -i 's|const defaultIconName = "start-here-kde-symbolic";|const defaultIconName = "file:///usr/share/icons/anatolx/logo.png";|g' "$KTOOLS"
+    fi
+fi
+
+# 5. Masaüstü + Kilit Ekranı + SDDM Arka Plan Duvar Kağıdı (assets/ — SDDM teması değiştirilmez)
+ASSETS_DIR="/live-build/config/assets"
+WALLPAPER_SRC=""
+if [ -f "$ASSETS_DIR/anatolia-labs-bg.png" ]; then
+    WALLPAPER_SRC="$ASSETS_DIR/anatolia-labs-bg.png"
+elif [ -d "$ASSETS_DIR" ]; then
+    WALLPAPER_SRC=$(find "$ASSETS_DIR" -maxdepth 2 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | LC_ALL=C sort | head -n 1 || true)
+fi
+
+WALLPAPER_URI="file:///usr/share/wallpapers/AnatolX/"
+if [ -n "$WALLPAPER_SRC" ] && [ -f "$WALLPAPER_SRC" ]; then
+    WALLPAPER_BASE=$(basename "$WALLPAPER_SRC")
+    WALLPAPER_EXT="${WALLPAPER_BASE##*.}"
+    WALLPAPER_DEST="/usr/share/backgrounds/anatolx/${WALLPAPER_BASE}"
+    WALLPAPER_URI="file://${WALLPAPER_DEST}"
+
+    echo "--> [Anatol-X] Duvar kağıdı kuruluyor: $WALLPAPER_BASE"
+    mkdir -p /usr/share/backgrounds/anatolx \
+             /usr/share/wallpapers/AnatolX/contents/images \
+             /usr/share/wallpapers/AnatolX/contents/images_dark
+
+    cp -f "$WALLPAPER_SRC" "$WALLPAPER_DEST"
+    chmod 644 "$WALLPAPER_DEST"
+
+    WALL_DIM=$(python3 - "$WALLPAPER_DEST" << 'PYEOF' 2>/dev/null || echo "3840x2160"
+import struct, sys
+p = sys.argv[1]
+with open(p, "rb") as f:
+    h = f.read(24)
+if len(h) >= 24 and h[:8] == b"\x89PNG\r\n\x1a\n" and h[12:16] == b"IHDR":
+    w, ht = struct.unpack(">II", h[16:24])
+    print(f"{w}x{ht}")
+else:
+    print("3840x2160")
+PYEOF
+)
+    ln -f "$WALLPAPER_DEST" "/usr/share/wallpapers/AnatolX/contents/images/${WALL_DIM}.${WALLPAPER_EXT}"
+    ln -f "$WALLPAPER_DEST" "/usr/share/wallpapers/AnatolX/contents/images_dark/${WALL_DIM}.${WALLPAPER_EXT}"
+
+    # Kilit ekranı (kscreenlocker) duvar kağıdını güncelle
+    for ksl in /etc/xdg/kscreenlockerrc /etc/skel/.config/kscreenlockerrc; do
+        mkdir -p "$(dirname "$ksl")"
+        cat > "$ksl" <<EOF
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][Wallpaper][org.kde.image][General]
+FillMode=2
+Image=${WALLPAPER_URI}
+EOF
+        chmod 644 "$ksl"
+    done
+
+    # Mevcut Breeze SDDM temasını değiştirmeden yalnızca arka plan görselini tanımla
+    if [ -d /usr/share/sddm/themes/breeze ]; then
+        cat > /usr/share/sddm/themes/breeze/theme.conf.user <<EOF
+[General]
+type=image
+background=${WALLPAPER_DEST}
+EOF
+        chmod 644 /usr/share/sddm/themes/breeze/theme.conf.user
+    fi
+fi
+
+# 6. Fluent Tema Paketi Kurulumu (Simgeler, İmleçler, Global Tema, Renkler, Kvantum/GTK Uygulama Biçemi,
+#    Plasma Biçemi, Pencere Dekorasyonları — Açılış Ekranı ve SDDM değiştirilmez)
+echo "--> [Anatol-X] Fluent ikon, imleç, KDE Plasma ve GTK temaları kuruluyor..."
+rm -rf /tmp/fluent-src /tmp/fluent-home
+mkdir -p /tmp/fluent-src /tmp/fluent-home /usr/share/icons /usr/share/themes
+
+# 6a. Fluent İkon Teması (tüm renk varyantları) + Fluent İmleç Teması
+git clone --depth 1 https://github.com/vinceliuice/Fluent-icon-theme.git /tmp/fluent-src/Fluent-icon-theme
+HOME=/tmp/fluent-home bash /tmp/fluent-src/Fluent-icon-theme/install.sh -a -d /usr/share/icons
+rm -rf /usr/share/icons/Fluent-cursors /usr/share/icons/Fluent-dark-cursors
+cp -r /tmp/fluent-src/Fluent-icon-theme/cursors/dist /usr/share/icons/Fluent-cursors
+cp -r /tmp/fluent-src/Fluent-icon-theme/cursors/dist-dark /usr/share/icons/Fluent-dark-cursors
+chmod -R a+rX /usr/share/icons/Fluent-cursors /usr/share/icons/Fluent-dark-cursors
+
+# 6b. Fluent KDE Teması (Global Tema, Renkler, Kvantum, Plasma Biçemi, Aurorae Pencere Dekorasyonları; SDDM kurulmaz)
+git clone --depth 1 https://github.com/vinceliuice/Fluent-kde.git /tmp/fluent-src/Fluent-kde
+HOME=/tmp/fluent-home bash /tmp/fluent-src/Fluent-kde/install.sh -t all
+HOME=/tmp/fluent-home bash /tmp/fluent-src/Fluent-kde/install.sh --round -t all
+
+# 6c. Fluent GTK3 / GTK4 Uygulama Biçemi
+git clone --depth 1 https://github.com/vinceliuice/Fluent-gtk-theme.git /tmp/fluent-src/Fluent-gtk-theme
+HOME=/tmp/fluent-home bash /tmp/fluent-src/Fluent-gtk-theme/install.sh -d /usr/share/themes
+
+rm -rf /tmp/fluent-src /tmp/fluent-home
+
+# 6d. KDE Plasma 6 Uyumluluk Düzenlemesi:
+#     - Açılış Ekranını (contents/splash) tüm Fluent Global Temalarından kaldır (Breeze açılış ekranı korunur)
+#     - Eski Plasma 5 widget/panel şablonlarını temizle
+#     - Tüm Fluent Global Tema ve Plasma Biçemi varyantları için Plasma 6 metadata.json üret
+#     - Standart tekli KDE alt panel düzenini (defaultPanel) ve Anatol-X duvar kağıdını koru
+python3 - "$WALLPAPER_URI" << 'PYEOF'
+import configparser, glob, json, os, shutil, sys
+
+wallpaper_uri = sys.argv[1]
+base_plasma = "/usr/share/plasma"
+
+for legacy_path in (
+    f"{base_plasma}/plasmoids/org.kde.plasma.splitdigitalclock",
+    f"{base_plasma}/plasmoids/org.kde.plasma.win7showdesktop",
+    f"{base_plasma}/layout-templates/org.github.desktop.FluentPanel",
+):
+    if os.path.exists(legacy_path):
+        shutil.rmtree(legacy_path)
+
+layout_js = f"""loadTemplate("org.kde.plasma.desktop.defaultPanel")
+
+var desktopsArray = desktopsForActivity(currentActivity());
+for (var j = 0; j < desktopsArray.length; j++) {{
+    desktopsArray[j].wallpaperPlugin = 'org.kde.image';
+    desktopsArray[j].currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];
+    desktopsArray[j].writeConfig('Image', '{wallpaper_uri}');
+    desktopsArray[j].writeConfig('FillMode', 2);
+}}
+"""
+
+for lnf_dir in sorted(glob.glob(f"{base_plasma}/look-and-feel/com.github.vinceliuice.Fluent*")):
+    if not os.path.isdir(lnf_dir):
+        continue
+    lnf_id = os.path.basename(lnf_dir)
+
+    # Açılış ekranını (Splash) kesinlikle değiştirme
+    splash_dir = os.path.join(lnf_dir, "contents", "splash")
+    if os.path.exists(splash_dir):
+        shutil.rmtree(splash_dir)
+
+    meta_desk = os.path.join(lnf_dir, "metadata.desktop")
+    name = lnf_id.replace("com.github.vinceliuice.", "")
+    if os.path.isfile(meta_desk):
+        cp = configparser.ConfigParser(interpolation=None)
+        cp.read(meta_desk, encoding="utf-8")
+        if cp.has_section("Desktop Entry"):
+            name = cp.get("Desktop Entry", "Name", fallback=name)
+
+    meta_json = os.path.join(lnf_dir, "metadata.json")
+    lnf_meta = {
+        "KPackageStructure": "Plasma/LookAndFeel",
+        "KPlugin": {
+            "Authors": [{"Email": "vinceliuice@hotmail.com", "Name": "Vince Liuice"}],
+            "Category": "Global Themes (Plasma 6)",
+            "Description": "Fluent Design theme for KDE Plasma",
+            "EnabledByDefault": True,
+            "Id": lnf_id,
+            "License": "GPLv3",
+            "Name": name,
+            "ServiceTypes": ["Plasma/LookAndFeel"],
+            "Website": "https://github.com/vinceliuice/Fluent-kde",
+        },
+        "Keywords": "Desktop;Workspace;Appearance;Look and Feel;ColorScheme;Theme;",
+        "X-KDE-fallbackPackage": "org.kde.breeze.desktop",
+        "X-Plasma-APIVersion": "2",
+        "X-Plasma-MainScript": "defaults",
+    }
+    with open(meta_json, "w", encoding="utf-8") as f:
+        json.dump(lnf_meta, f, indent=4)
+
+    layouts_dir = os.path.join(lnf_dir, "contents", "layouts")
+    os.makedirs(layouts_dir, exist_ok=True)
+    with open(os.path.join(layouts_dir, "org.kde.plasma.desktop-layout.js"), "w", encoding="utf-8") as f:
+        f.write(layout_js)
+
+for dt_dir in sorted(glob.glob(f"{base_plasma}/desktoptheme/Fluent*")):
+    if not os.path.isdir(dt_dir):
+        continue
+    dt_id = os.path.basename(dt_dir)
+    dt_meta = {
+        "KPlugin": {
+            "Authors": [{"Email": "vinceliuice@hotmail.com", "Name": "Vince Liuice"}],
+            "Category": "",
+            "Description": "Fluent Plasma Style",
+            "EnabledByDefault": True,
+            "Id": dt_id,
+            "License": "LGPL",
+            "Name": dt_id,
+            "Version": "6.0",
+            "Website": "https://github.com/vinceliuice/Fluent-kde",
+        },
+        "X-Plasma-API": "5.0",
+    }
+    with open(os.path.join(dt_dir, "metadata.json"), "w", encoding="utf-8") as f:
+        json.dump(dt_meta, f, indent=4)
+    with open(os.path.join(dt_dir, "plasmarc"), "w", encoding="utf-8") as f:
+        f.write(
+            "[Wallpaper]\n"
+            "defaultWallpaperTheme=AnatolX\n"
+            "defaultFileSuffix=.png\n"
+            "defaultWidth=3840\n"
+            "defaultHeight=2160\n\n"
+            "[AdaptiveTransparency]\n"
+            "enabled=true\n"
+        )
+PYEOF
+
+# Standart Breeze Global Temalarında da varsayılan duvar kağıdını Anatol-X olarak koru
+for lnf in org.kde.breezedark.desktop org.kde.breeze.desktop org.kde.breezetwilight.desktop; do
+    LNF_DEF="/usr/share/plasma/look-and-feel/${lnf}/contents/defaults"
+    if [ -f "$LNF_DEF" ]; then
+        if ! dpkg-divert --list "$LNF_DEF" | grep -qF "$LNF_DEF"; then
+            dpkg-divert --package anatolx-desktop --add --rename --divert "${LNF_DEF}.distrib" "$LNF_DEF"
+            cp -a "${LNF_DEF}.distrib" "$LNF_DEF"
+        fi
+        sed -i -e 's|^Image=Next$|Image=AnatolX|g' "$LNF_DEF"
+    fi
+
+    LNF_LAYOUT="/usr/share/plasma/look-and-feel/${lnf}/contents/layouts/org.kde.plasma.desktop-layout.js"
+    if [ -f "$LNF_LAYOUT" ]; then
+        if ! dpkg-divert --list "$LNF_LAYOUT" | grep -qF "$LNF_LAYOUT"; then
+            dpkg-divert --package anatolx-desktop --add --rename --divert "${LNF_LAYOUT}.distrib" "$LNF_LAYOUT"
+        fi
+        cat > "$LNF_LAYOUT" <<EOF
+loadTemplate("org.kde.plasma.desktop.defaultPanel")
+
+var desktopsArray = desktopsForActivity(currentActivity());
+for (var j = 0; j < desktopsArray.length; j++) {
+    desktopsArray[j].wallpaperPlugin = 'org.kde.image';
+    desktopsArray[j].currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];
+    desktopsArray[j].writeConfig('Image', '${WALLPAPER_URI}');
+    desktopsArray[j].writeConfig('FillMode', 2);
+}
+EOF
+        chmod 644 "$LNF_LAYOUT"
+    fi
+done
+
+# 7. Nala etkileşimli kabuk entegrasyonu (Debian varsayılan /etc/bash.bashrc dosyasını bozmadan ekle)
+if [ -f /etc/bash.bashrc ] && ! grep -q "Anatol-X Nala Entegrasyonu" /etc/bash.bashrc; then
+    cat >> /etc/bash.bashrc <<'EOF'
+
+# Anatol-X Nala Entegrasyonu (yalnizca etkilesimli kabukta)
+case $- in
+    *i*)
+        if command -v nala >/dev/null 2>&1; then
+            alias apt='nala'
+            alias sudo='sudo '
+        fi
+        ;;
+esac
+EOF
+fi
+
+# 8. SDDM Giriş Ekranı Klavye Düzeni Eşitlemesi (temayı değiştirmeden /etc/default/keyboard düzenini uygular)
+SDDM_XSETUP="/usr/share/sddm/scripts/Xsetup"
+if [ -f "$SDDM_XSETUP" ]; then
+    if ! dpkg-divert --list "$SDDM_XSETUP" | grep -qF "$SDDM_XSETUP"; then
+        dpkg-divert --package anatolx-system --add --rename --divert "${SDDM_XSETUP}.distrib" "$SDDM_XSETUP"
+        cp -a "${SDDM_XSETUP}.distrib" "$SDDM_XSETUP"
+    fi
+    if ! grep -q "Anatol-X SDDM Keyboard Sync" "$SDDM_XSETUP"; then
+        cat >> "$SDDM_XSETUP" <<'EOF'
+
+# Anatol-X SDDM Keyboard Sync: kurulumda secilen klavye duzenini ilk acilistan itibaren uygula
+if [ -f /etc/default/keyboard ]; then
+    . /etc/default/keyboard
+    if [ -n "${XKBLAYOUT:-}" ] && command -v setxkbmap >/dev/null 2>&1; then
+        setxkbmap -model "${XKBMODEL:-pc105}" -layout "$XKBLAYOUT" \
+            ${XKBVARIANT:+-variant "$XKBVARIANT"} \
+            ${XKBOPTIONS:+-option "$XKBOPTIONS"} || true
+    fi
+fi
+EOF
+    fi
+    chmod 755 "$SDDM_XSETUP"
+fi
+
+# 9. Calamares kurulum sonrası APT kaynaklarına contrib ve non-free alanlarını ekle (AX-Center NVIDIA desteği için kritik)
+for csf in /usr/share/calamares/helpers/calamares-sources-final /usr/sbin/calamares-sources-final; do
+    if [ -f "$csf" ]; then
+        sed -i 's/main non-free-firmware/main contrib non-free non-free-firmware/g' "$csf"
+    fi
+done
+
+# 10. grub-btrfs (kaynaktan kurulum, başarısız olursa derlemeyi durdurmaz) ve Temel Servisler
+echo "--> grub-btrfs kuruluyor..."
+if git clone --depth 1 https://github.com/Antynea/grub-btrfs.git /tmp/grub-btrfs; then
+    (cd /tmp/grub-btrfs && make install) || echo "!!! UYARI: grub-btrfs kurulamadi !!!"
+    systemctl enable grub-btrfsd || true
+fi
+rm -rf /tmp/grub-btrfs
+
+systemctl enable NetworkManager || true
+systemctl enable power-profiles-daemon || true
+
+# 11. Çalıştırma izinleri
+chmod +x /usr/sbin/anatolx-postinstall-cleanup || true
+chmod +x /usr/bin/anatol-context || true
+chmod +x /usr/bin/anatol-snapshot || true
+chmod +x /usr/bin/ax-center || true
+chmod +x /usr/bin/anatolx-welcome || true
+chmod -R +rX /usr/share/anatolx-welcome || true
+
+# 12. Initramfs Güncellemesi
+update-initramfs -u -k all

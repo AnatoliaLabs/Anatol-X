@@ -1,0 +1,38 @@
+#!/bin/sh
+# These may have been pulled in by desktop metapackage recommendations.
+# Do not change APT policy: users may install either application themselves.
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+
+installed() {
+    dpkg-query -W -f='${db:Status-Status}\n' "$1" 2>/dev/null | grep -qx installed
+}
+
+set --
+for package in htop plasma-discover plasma-discover-common \
+    plasma-discover-backend-flatpak plasma-discover-backend-fwupd \
+    plasma-discover-backend-snap; do
+    if installed "$package"; then
+        set -- "$@" "$package"
+    fi
+done
+if [ "$#" -gt 0 ]; then
+    apt-get purge -y "$@"
+fi
+
+for package in htop plasma-discover plasma-discover-common \
+    plasma-discover-backend-flatpak plasma-discover-backend-fwupd \
+    plasma-discover-backend-snap; do
+    if installed "$package"; then
+        echo "HATA: ISO'dan kaldirilamadi: $package" >&2
+        exit 1
+    fi
+done
+# APT must not remove the desktop or Flatpak as collateral damage.
+for package in plasma-workspace kde-plasma-desktop flatpak; do
+    if ! installed "$package"; then
+        echo "HATA: Gerekli paket kaldirildi: $package" >&2
+        exit 1
+    fi
+done
+flatpak info --system --arch=x86_64 org.onlyoffice.desktopeditors stable >/dev/null

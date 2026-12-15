@@ -1,0 +1,5 @@
+[Module-kded_plasma-welcome]
+autoload=false
+
+[Module-donationmessage]
+autoload=false

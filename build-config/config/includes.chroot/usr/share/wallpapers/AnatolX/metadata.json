@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "AnatoliaLabs"
+            }
+        ],
+        "Id": "AnatolX",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Anatol-X",
+        "Name[tr]": "Anatol-X"
+    }
+}

@@ -1,0 +1,11 @@
+PRETTY_NAME="Anatol-X 1.0 Pre-Release"
+NAME="Anatol-X"
+VERSION_ID="1.0-pre-release"
+VERSION="1.0 Pre-Release"
+VERSION_CODENAME=trixie
+ID=anatolx
+ID_LIKE=debian
+HOME_URL="https://anatolialabs.github.io/Anatol-X"
+SUPPORT_URL="https://anatolialabs.github.io/Anatol-X"
+BUG_REPORT_URL="https://github.com/anatolialabs/Anatol-X/issues"
+LOGO=anatolx-logo

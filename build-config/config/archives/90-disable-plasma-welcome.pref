@@ -1,0 +1,7 @@
+Package: plasma-welcome plasma-welcome-*
+Pin: release *
+Pin-Priority: -1
+
+Package: plasma-welcome plasma-welcome-*
+Pin: version *
+Pin-Priority: -1

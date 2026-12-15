@@ -1,0 +1,12 @@
+# Cevrimdisi (offline) Calamares UEFI + Secure Boot kurulumu icin yerel ISO APT havuzu paketleri
+grub-efi
+grub-efi-amd64
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+shim-signed-common
+shim-helpers-amd64-signed
+efibootmgr
+grub-common
+grub2-common
+os-prober

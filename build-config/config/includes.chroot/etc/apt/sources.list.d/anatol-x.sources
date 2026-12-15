@@ -1,0 +1,13 @@
+# Anatol-X resmi paket deposu (Anatolium, çekirdek sistem ve Anatol-X uygulamaları)
+# Fingerprint: E337 ABFE 90C3 12F8 DA73 53C2 8026 7D00 281A CA8B (Anatol-X Archive Signing Key)
+# Signer:     Anatolia Labs <anatoliaosf@proton.me>
+# Yayın adresi: https://anatolialabs.github.io/anatol-x-apt (GitHub Pages, kaynak main//root)
+#
+# DURUM: Enabled: yes — depo canlı; https://anatolialabs.github.io/anatol-x-apt/dists/stable/InRelease -> 200 (2026-11-16).
+Types: deb
+URIs: https://anatolialabs.github.io/anatol-x-apt
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/anatol-x-archive-keyring.gpg
+Enabled: yes

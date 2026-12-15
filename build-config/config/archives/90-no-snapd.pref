@@ -1,0 +1,8 @@
+# Anatol-X: Snap paket yoneticisi engellidir (Flatpak & APT/Nala kullanilir)
+Package: snapd
+Pin: release *
+Pin-Priority: -1
+
+Package: plasma-discover-backend-snap
+Pin: release *
+Pin-Priority: -1

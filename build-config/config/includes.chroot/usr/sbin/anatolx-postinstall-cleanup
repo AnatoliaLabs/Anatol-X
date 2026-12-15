@@ -1,0 +1,127 @@
+#!/bin/sh
+# Anatol-X kurulum sonrası hedef sistem (target chroot) yapılandırma ve temizlik betiği.
+# Calamares shellprocess modülü tarafından kurulan sistemin içinde (dontChroot: false) çalıştırılır.
+
+export DEBIAN_FRONTEND=noninteractive
+export LC_ALL=C
+
+TARGET_USER="$1"
+KB_LAYOUT="$2"
+KB_VARIANT="$3"
+
+case "$TARGET_USER" in '${'*) TARGET_USER="" ;; esac
+case "$KB_LAYOUT" in '${'*) KB_LAYOUT="" ;; esac
+case "$KB_VARIANT" in '${'*) KB_VARIANT="" ;; esac
+
+KB_MODEL="pc105"
+KB_OPTIONS=""
+
+if [ -f /etc/default/keyboard ]; then
+    # shellcheck disable=SC1091
+    . /etc/default/keyboard || true
+    [ -n "${XKBMODEL:-}" ] && KB_MODEL="$XKBMODEL"
+    [ -z "$KB_LAYOUT" ] && [ -n "${XKBLAYOUT:-}" ] && KB_LAYOUT="$XKBLAYOUT"
+    [ -z "$KB_VARIANT" ] && [ -n "${XKBVARIANT:-}" ] && KB_VARIANT="$XKBVARIANT"
+    [ -n "${XKBOPTIONS:-}" ] && KB_OPTIONS="$XKBOPTIONS"
+fi
+
+# 1. Seçilen klavye düzenini SDDM (X11 & Wayland), konsol ve kullanıcı oturumuna kesin olarak uygula
+if [ -n "$KB_LAYOUT" ]; then
+    mkdir -p /etc/default /etc/X11/xorg.conf.d /etc/xdg
+
+    cat > /etc/default/keyboard <<EOF
+# KEYBOARD CONFIGURATION FILE
+XKBMODEL="${KB_MODEL}"
+XKBLAYOUT="${KB_LAYOUT}"
+XKBVARIANT="${KB_VARIANT}"
+XKBOPTIONS="${KB_OPTIONS}"
+BACKSPACE="guess"
+EOF
+
+    cat > /etc/X11/xorg.conf.d/00-keyboard.conf <<EOF
+Section "InputClass"
+        Identifier "system-keyboard"
+        MatchIsKeyboard "on"
+        Option "XkbLayout" "${KB_LAYOUT}"
+        Option "XkbModel" "${KB_MODEL}"
+        Option "XkbVariant" "${KB_VARIANT}"
+        Option "XkbOptions" "${KB_OPTIONS}"
+EndSection
+EOF
+
+    write_kxkbrc() {
+        mkdir -p "$(dirname "$1")"
+        cat > "$1" <<EOF
+[Layout]
+LayoutList=${KB_LAYOUT}
+Model=${KB_MODEL}
+Use=true
+VariantList=${KB_VARIANT}
+EOF
+        chmod 644 "$1"
+    }
+
+    write_kxkbrc /etc/xdg/kxkbrc
+    write_kxkbrc /etc/skel/.config/kxkbrc
+
+    if id -u sddm >/dev/null 2>&1; then
+        mkdir -p /var/lib/sddm/.config
+        write_kxkbrc /var/lib/sddm/.config/kxkbrc
+        chown -R sddm:sddm /var/lib/sddm/.config || true
+    fi
+
+    if [ -n "$TARGET_USER" ] && [ -d "/home/$TARGET_USER" ]; then
+        write_kxkbrc "/home/$TARGET_USER/.config/kxkbrc"
+        chown -R "$TARGET_USER:$TARGET_USER" "/home/$TARGET_USER/.config" || true
+    fi
+
+    if command -v setupcon >/dev/null 2>&1; then
+        setupcon --save-only 2>/dev/null || true
+    fi
+fi
+
+# 2. Calamares kurulumcusunu, canlı (live) ortam paketlerini ve KDE plasma-welcome'ı kurulan sistemden tamamen kaldır
+for pkg in \
+    calamares-settings-debian \
+    calamares \
+    live-boot \
+    live-boot-doc \
+    live-config \
+    live-config-doc \
+    live-config-systemd \
+    live-tools \
+    live-task-localisation \
+    live-task-recommended \
+    plasma-welcome; do
+    if dpkg-query -W -f='${db:Status-Status}\n' "$pkg" 2>/dev/null | grep -qx "installed"; then
+        apt-get purge -y "$pkg" || dpkg --purge --force-all "$pkg" || true
+    fi
+done
+
+apt-get autoremove --purge -y || true
+
+# Olası masaüstü/menü kısayollarını ve yapılandırma kalıntılarını sil
+rm -rf /etc/calamares \
+       /usr/share/calamares \
+       /usr/share/applications/calamares.desktop \
+       /usr/share/applications/calamares-install-debian.desktop \
+       /usr/share/applications/org.kde.plasma-welcome.desktop \
+       /etc/xdg/autostart/calamares-desktop-icon.desktop \
+       /etc/xdg/autostart/*plasma-welcome* \
+       /usr/bin/calamares \
+       /usr/bin/calamares-install-debian \
+       /usr/bin/add-calamares-desktop-icon \
+       /usr/bin/plasma-welcome \
+       /usr/share/metainfo/org.kde.plasma-welcome.appdata.xml || true
+
+rm -f /home/*/Desktop/*calamares*.desktop \
+      /home/*/Masaüstü/*calamares*.desktop \
+      /etc/skel/Desktop/*calamares*.desktop || true
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications 2>/dev/null || true
+fi
+
+# Betiğin kendisini kurulu sistemden temizle
+rm -f /usr/sbin/anatolx-postinstall-cleanup
+exit 0
