@@ -1,0 +1,12 @@
+# Anatol-X resmi paket deposu Debian ve Backports depolarindan her zaman onceliklidir.
+Package: *
+Pin: release o=Anatol-X
+Pin-Priority: 995
+
+Package: *
+Pin: release l=Anatol-X
+Pin-Priority: 995
+
+Package: *
+Pin: origin "anatolialabs.github.io"
+Pin-Priority: 995

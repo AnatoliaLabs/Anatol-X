@@ -1,0 +1,26 @@
+#!/bin/sh
+# Fail the ISO build rather than silently shipping Debian or multiple kernels.
+set -eu
+
+dpkg-query -W -f='${db:Status-Status}\n' linux-image-liquorix-amd64 | grep -qx installed
+dpkg-query -W -f='${db:Status-Status}\n' linux-headers-liquorix-amd64 | grep -qx installed
+
+count=0
+version=""
+for image in /boot/vmlinuz-*; do
+    [ -f "$image" ] || continue
+    count=$((count + 1))
+    version=${image#/boot/vmlinuz-}
+    case "$version" in
+        *-liquorix-amd64) ;;
+        *) echo "HATA: Liquorix dışı çekirdek bulundu: $image" >&2; exit 1 ;;
+    esac
+done
+if [ "$count" -ne 1 ]; then
+    echo "HATA: Tam olarak bir Liquorix çekirdeği bekleniyordu; bulunan: $count" >&2
+    exit 1
+fi
+[ -f "/boot/initrd.img-$version" ] || { echo "HATA: $version initramfs bulunamadı" >&2; exit 1; }
+[ -d "/lib/modules/$version" ] || { echo "HATA: $version modülleri bulunamadı" >&2; exit 1; }
+[ -d "/usr/src/linux-headers-$version" ] || { echo "HATA: $version başlıkları bulunamadı" >&2; exit 1; }
+echo "--> ISO çekirdeği doğrulandı: $version (tek kernel, eşleşen initramfs ve headers)"

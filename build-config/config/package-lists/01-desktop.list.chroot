@@ -1,0 +1,54 @@
+# KDE Plasma 6 Masaustu & Oturum (Wayland varsayilan + X11 secenegi)
+kde-plasma-desktop
+plasma-workspace
+kwin-wayland
+kwin-x11
+xserver-xorg
+x11-xkb-utils
+console-setup
+sddm
+sddm-theme-breeze
+
+# Ses Altyapisi (PipeWire + WirePlumber + Plasma Ses Kontrolu)
+pipewire
+pipewire-audio
+pipewire-pulse
+pipewire-alsa
+pipewire-jack
+pipewire-audio-client-libraries
+libspa-0.2-bluetooth
+wireplumber
+plasma-pa
+
+# Sistem Entegrasyonu, Polkit & Anatol Adaptive Contexts Yardimcilari
+plasma-nm
+polkit-kde-agent-1
+libkf6config-bin
+qdbus-qt6
+kde-cli-tools
+powerdevil
+systemsettings
+bluedevil
+print-manager
+
+# Flatpak ayarlari ve masaustu portallari (magaza uygulamasi dahil degil)
+kde-config-flatpak
+xdg-desktop-portal
+xdg-desktop-portal-kde
+xdg-desktop-portal-gtk
+
+# Gorunum, Fluent Tema Altyapisi & Fontlar
+qt-style-kvantum
+sassc
+breeze-gtk-theme
+kde-config-gtk-style
+fonts-noto-core
+fonts-noto-color-emoji
+
+# Temel Temiz Masaustu Araclari (Sifir Sisikinlik / Zero Bloat)
+dolphin
+konsole
+ark
+kate
+kde-spectacle
+gwenview

@@ -1,0 +1,9 @@
+[General]
+ColorScheme=FluentDark
+
+[KDE]
+LookAndFeelPackage=com.github.vinceliuice.Fluent-dark
+widgetStyle=kvantum-dark
+
+[Icons]
+Theme=Fluent-dark

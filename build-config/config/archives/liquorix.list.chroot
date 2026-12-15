@@ -1,0 +1,2 @@
+# Build-time source; liquorix.key.chroot is loaded by live-build before packages.
+deb [arch=amd64] https://liquorix.net/debian trixie main

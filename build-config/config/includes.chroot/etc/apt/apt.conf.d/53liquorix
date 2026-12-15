@@ -1,0 +1,4 @@
+// Liquorix çekirdek ve header güncellemeleri unattended-upgrades ile alınabilir.
+// Aktif çalışan veya önceki çekirdekleri zorla silmeyiz; yeniden başlatma sonrasında
+// yönetici apt autoremove ile gereksiz sürümleri gözden geçirebilir.
+Unattended-Upgrade::Origins-Pattern:: "origin=liquorix,codename=trixie,label=kernel";

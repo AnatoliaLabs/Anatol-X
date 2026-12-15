@@ -1,0 +1,35 @@
+# Anatol-X GRUB theme — GRUB's built-in Unicode font keeps this self-contained.
+desktop-image: "../splash.png"
+desktop-color: "#080d17"
+title-text: ""
+message-font: "Unifont Regular 16"
+message-color: "#edf6ff"
+terminal-font: "Unifont Regular 16"
+
++ boot_menu {
+    left = 8%
+    top = 31%
+    width = 55%
+    height = 47%
+    item_font = "Unifont Regular 16"
+    item_color = "#a8bacc"
+    selected_item_font = "Unifont Regular 16"
+    selected_item_color = "#27f2ef"
+    item_height = 32
+    item_padding = 4
+    item_spacing = 6
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+}
+
++ label {
+    left = 8%
+    top = 91%
+    width = 84%
+    height = 24
+    text = "Arrow keys: choose     Enter: boot     E: edit"
+    font = "Unifont Regular 16"
+    color = "#9bafc4"
+    align = "left"
+}

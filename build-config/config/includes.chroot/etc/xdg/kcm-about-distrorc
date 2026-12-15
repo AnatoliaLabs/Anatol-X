@@ -1,0 +1,6 @@
+[General]
+LogoPath=/usr/share/pixmaps/anatolx-logo.png
+Website=https://anatolialabs.github.io/Anatol-X
+UseOSReleaseVersion=true
+Version=1.0 Pre-Release
+Variant=Total Control, Pure Computing

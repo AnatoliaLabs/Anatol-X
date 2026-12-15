@@ -1,0 +1,37 @@
+# Anatol-X Calamares Kurulum Markalamasi (Calamares 3.3)
+---
+componentName: anatolx
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 880px,580px
+windowPlacement: center
+
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "Anatol-X Linux"
+    shortProductName:    "Anatol-X"
+    version:             "1.0 Pre-Release"
+    shortVersion:        "1.0"
+    versionedName:       "Anatol-X 1.0 Pre-Release"
+    shortVersionedName:  "Anatol-X 1.0 Pre-Release"
+    bootloaderEntryName: "Anatol-X"
+    productUrl:          "https://github.com/AnatoliaLabs"
+    supportUrl:          "https://github.com/AnatoliaLabs"
+    releaseNotesUrl:     "https://github.com/AnatoliaLabs"
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "logo.png"
+    productWelcome:      "welcome.png"
+
+slideshow: "show.qml"
+slideshowAPI: 2
+
+style:
+    SidebarBackground:        "#0b0e14"
+    SidebarText:              "#c0caf5"
+    SidebarTextCurrent:       "#00d2ff"
+    SidebarBackgroundCurrent: "#161925"

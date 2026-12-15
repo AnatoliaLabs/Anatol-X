@@ -1,0 +1,6 @@
+# Cevrimdisi (offline) Calamares Legacy BIOS kurulumu icin yerel ISO APT havuzu paketleri
+grub-pc
+grub-pc-bin
+grub-common
+grub2-common
+os-prober

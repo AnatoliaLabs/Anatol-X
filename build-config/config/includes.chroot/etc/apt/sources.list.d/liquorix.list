@@ -1,0 +1,2 @@
+# Official Liquorix archive for kernel and header updates.
+deb [arch=amd64 signed-by=/usr/share/keyrings/liquorix-archive-keyring.asc] https://liquorix.net/debian trixie main

@@ -1,0 +1,8 @@
+# Debian Backports: standart Debian (500) uzerinde, Anatol-X (995) altinda konumlanir.
+Package: *
+Pin: release n=trixie-backports
+Pin-Priority: 600
+
+Package: *
+Pin: release a=stable-backports
+Pin-Priority: 600

@@ -1,0 +1,140 @@
+name: Anatol-X ISO Builder
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_to_sourceforge:
+        description: "ISO'yu herkese açık SourceForge Files alanına da yükle"
+        required: true
+        type: boolean
+        default: false
+      diagnose_sourceforge_only:
+        description: 'Sadece SourceForge bağlantı ve klasör erişimini test et; ISO derleme ve yükleme yapma'
+        required: true
+        type: boolean
+        default: false
+
+jobs:
+  diagnose:
+    if: ${{ inputs.diagnose_sourceforge_only }}
+    name: Diagnose SourceForge (no ISO build or upload)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check SourceForge DNS and SSH port
+        run: |
+          if getent ahostsv4 frs.sourceforge.net >/dev/null; then
+            echo '::notice::SourceForge DNS lookup succeeded (IPv4).'
+          else
+            echo '::warning::SourceForge DNS lookup returned no IPv4 address.'
+          fi
+          if timeout 8 bash -c 'echo > /dev/tcp/frs.sourceforge.net/22' 2>/dev/null; then
+            echo '::notice::SourceForge SSH port 22 is reachable.'
+          else
+            echo '::warning::Could not establish a TCP connection to SourceForge SSH port 22.'
+          fi
+      - name: Inspect public SSH server identity
+        run: |
+          python3 - <<'PY'
+          import socket
+          try:
+              with socket.create_connection(('frs.sourceforge.net', 22), timeout=8) as sock:
+                  sock.settimeout(8)
+                  banner = sock.recv(255).decode('ascii', 'replace').strip()
+                  safe = ''.join(c for c in banner if c.isprintable())[:160]
+                  print('::notice::SourceForge SSH banner: ' + (safe or '(empty)'))
+          except OSError as exc:
+              print('::warning::Could not read SourceForge SSH banner: ' + str(exc))
+          PY
+          if ssh-keyscan -T 8 -t ed25519,ecdsa,rsa frs.sourceforge.net > /tmp/sf-host-keys 2>/tmp/sf-scan-errors; then
+            while read -r bits fingerprint remainder; do
+              echo "::notice::Offered public host key: $fingerprint"
+            done < <(ssh-keygen -lf /tmp/sf-host-keys -E sha256)
+          else
+            echo '::warning::No SSH host keys returned for ED25519, ECDSA or RSA.'
+          fi
+      - name: Test SourceForge connectivity and folder access
+        env:
+          SF_USERNAME: ${{ vars.SOURCEFORGE_USERNAME }}
+          SF_PROJECT: ${{ vars.SOURCEFORGE_PROJECT }}
+          SF_PRIVATE_KEY: ${{ secrets.SOURCEFORGE_SSH_PRIVATE_KEY }}
+        run: bash scripts/upload-sourceforge.sh --diagnose
+
+  build:
+    if: ${{ !inputs.diagnose_sourceforge_only }}
+    name: Build Live ISO (Debian 13 Trixie)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Check SourceForge settings before build
+        if: inputs.upload_to_sourceforge
+        env:
+          SF_USERNAME: ${{ vars.SOURCEFORGE_USERNAME }}
+          SF_PROJECT: ${{ vars.SOURCEFORGE_PROJECT }}
+          SF_PRIVATE_KEY: ${{ secrets.SOURCEFORGE_SSH_PRIVATE_KEY }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::SourceForge yüklemesi yalnızca main dalından yapılabilir."
+            exit 1
+          fi
+          bash scripts/upload-sourceforge.sh --network-check
+
+      - name: Free Runner Disk Space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache
+          sudo docker image prune -a --force
+          df -h
+
+      - name: Build Anatol-X ISO
+        run: |
+          docker run --privileged \
+            -v /dev:/dev \
+            -v ${{ github.workspace }}:/workspace \
+            -w /workspace/build-config \
+            debian:trixie \
+            bash -c "
+              set -e
+              export DEBIAN_FRONTEND=noninteractive
+              
+              apt-get update
+              apt-get install -y live-build debootstrap xorriso squashfs-tools apt-utils git curl debian-archive-keyring
+              
+              chmod +x auto/config
+              chmod +x config/hooks/live/*.chroot 2>/dev/null || true
+
+              lb clean --purge
+              lb config
+              lb build
+            "
+
+      - name: Rename Output ISO
+        run: |
+          cd build-config
+          ISO_FILE=$(ls *.iso | head -n 1)
+          mv "$ISO_FILE" Anatol-X-1.0-Pre-Release-amd64.iso
+
+      - name: Upload ISO as Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Anatol-X-1.0-Pre-Release-ISO
+          path: build-config/Anatol-X-1.0-Pre-Release-amd64.iso
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Publish ISO to SourceForge (public)
+        if: inputs.upload_to_sourceforge
+        env:
+          SF_USERNAME: ${{ vars.SOURCEFORGE_USERNAME }}
+          SF_PROJECT: ${{ vars.SOURCEFORGE_PROJECT }}
+          SF_PRIVATE_KEY: ${{ secrets.SOURCEFORGE_SSH_PRIVATE_KEY }}
+        run: bash scripts/upload-sourceforge.sh build-config/Anatol-X-1.0-Pre-Release-amd64.iso

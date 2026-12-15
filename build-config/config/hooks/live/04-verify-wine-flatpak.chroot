@@ -1,0 +1,19 @@
+#!/bin/sh
+# Fail the image build if the requested Wine or Flathub setup is missing.
+set -eu
+
+dpkg --print-foreign-architectures | grep -qx i386 || {
+    echo 'HATA: Wine icin i386 mimarisi etkin degil.' >&2
+    exit 1
+}
+for package in wine wine64 wine32:i386 fonts-wine flatpak; do
+    if ! dpkg-query -W -f='${db:Status-Status}\n' "$package" 2>/dev/null | grep -qx installed; then
+        echo "HATA: Gerekli paket kurulu degil: $package" >&2
+        exit 1
+    fi
+done
+if ! flatpak remotes --system --columns=name | grep -qx flathub; then
+    echo 'HATA: Sistem Flathub deposu bulunamadi.' >&2
+    exit 1
+fi
+echo '--> Wine (32/64 bit) ve Flathub kurulumu dogrulandi.'

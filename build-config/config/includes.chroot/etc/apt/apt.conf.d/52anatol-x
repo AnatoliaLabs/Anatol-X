@@ -1,0 +1,30 @@
+// Anatol-X: Kendi depomuzdaki (Origin: Anatol-X) uygulama + sistem paketlerini
+// ve Debian guvenlik guncellemelerini kesintisiz ulastirir.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+
+// Sistem meta-paketlerine (anatolx-system / anatolx-desktop) yeni bir bagimlilik
+// eklendiginde 'apt upgrade' sirasinda paketin bekletilmesini (kept back) onler.
+APT::Get::Upgrade-Allow-New "true";
+
+// Arka plan ve toplu guncellemelerde kullanicinin degistirmedigi ayar dosyalarini
+// soru sormadan gunceller, kullanicinin elle duzenledigi dosyalari korur.
+Dpkg::Options {
+    "--force-confdef";
+    "--force-confold";
+};
+
+Unattended-Upgrade::Origins-Pattern {
+    // Anatol-X resmi deposu (uygulamalar + anatolx-system + anatolx-desktop + anatolx-keyring)
+    "origin=Anatol-X";
+    "site=anatolialabs.github.io";
+    // Debian 13 (trixie) resmi guvenlik ve kararli nokta guncellemeleri
+    "origin=Debian,codename=trixie,label=Debian-Security";
+    "origin=Debian,codename=trixie-security,label=Debian-Security";
+    "origin=Debian,codename=trixie,label=Debian";
+};
+
+// Veritabani ve cekirdek yeniden baslatmalarini tetiklemeyen guvenli varsayilanlar
+Unattended-Upgrade::Remove-Unused-Kernels "false";
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::OnlyOnACPower "false";

@@ -1,0 +1,5 @@
+[Default Applications]
+x-scheme-handler/http=anatolium.desktop;
+x-scheme-handler/https=anatolium.desktop;
+text/html=anatolium.desktop;
+application/xhtml+xml=anatolium.desktop;
