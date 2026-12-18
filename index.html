@@ -1,470 +1,492 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080b12">
-  <meta name="description" content="Anatol-X: Debian 13 tabanlı Linux deneyimi.">
-  <title>Anatol-X — Kendi yolunu aç</title>
+  <meta name="theme-color" content="#05070d">
+  <meta id="metaDesc" name="description" content="Anatol-X: a Debian 13 based Linux distribution with KDE Plasma 6, built for gaming, productivity and everyday use.">
+  <meta property="og:title" content="Anatol-X — Make it your own.">
+  <meta property="og:description" content="A Debian-based Linux experience in development for gaming, productivity and everyday use. Anatol-X 1.0 — February 9, 2027.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/AnatoliaLabs/Anatol-X/main/assets/logo.png">
+  <title>Anatol-X — Make it your own.</title>
+  <link rel="icon" href="assets/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
   <style>
     :root {
       color-scheme: dark;
-      --bg: #080b12;
-      --panel: #101923;
-      --text: #edf4f6;
-      --muted: #9caeb9;
+      --bg: #05070d;
+      --panel: rgba(16, 24, 38, .6);
+      --text: #eaf2f6;
+      --muted: #94a6b3;
       --cyan: #69f4e3;
-      --line: rgba(180, 205, 220, .15);
+      --blue: #4f8cff;
+      --violet: #9b6bff;
+      --line: rgba(160, 200, 220, .13);
     }
-
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
     body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font: 16px/1.7 system-ui, -apple-system, sans-serif;
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      line-height: 1.65; overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
-
+    .display { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
     a { color: inherit; text-decoration: none; }
-    img { display: block; max-width: 100%; }
+    ::selection { background: rgba(105, 244, 227, .3); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 8px; }
 
-    a:focus-visible, button:focus-visible {
-      outline: 2px solid var(--cyan);
-      outline-offset: 4px;
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #1b2736; border-radius: 10px; }
+
+    /* ---------- backgrounds ---------- */
+    #bgCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .aurora i {
+      position: absolute; border-radius: 50%; filter: blur(110px); opacity: .32;
+      animation: drift 22s ease-in-out infinite alternate;
     }
-
-    .en { display: none; }
-    html[lang="en"] .tr { display: none; }
-    html[lang="en"] .en { display: revert; }
-
-    .wrap {
-      width: min(calc(100% - 40px), 1160px);
-      margin: auto;
+    .aurora i:nth-child(1) { width: 560px; height: 560px; background: #12b7a6; top: -180px; left: -120px; }
+    .aurora i:nth-child(2) { width: 620px; height: 620px; background: #3558e6; top: 18%; right: -220px; animation-delay: -7s; opacity: .26; }
+    .aurora i:nth-child(3) { width: 520px; height: 520px; background: #7c3aed; bottom: -200px; left: 25%; animation-delay: -13s; opacity: .2; }
+    @keyframes drift { to { transform: translate(90px, 60px) scale(1.15); } }
+    .grid-bg {
+      position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(130, 190, 210, .06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(130, 190, 210, .06) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 78%);
+      -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 78%);
     }
+    main, header, footer { position: relative; z-index: 2; }
+    .wrap { width: min(100% - 40px, 1180px); margin-inline: auto; }
 
-    header {
-      border-bottom: 1px solid var(--line);
-      background: #080b12;
+    /* ---------- nav ---------- */
+    .nav-shell {
+      position: fixed; top: 14px; left: 0; right: 0; z-index: 50; display: flex; justify-content: center; padding: 0 14px;
     }
-
     .nav {
-      min-height: 76px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
+      width: min(100%, 1120px); display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 9px 12px 9px 16px; border-radius: 18px;
+      background: rgba(8, 12, 20, .62); border: 1px solid var(--line);
+      backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+      transition: background .3s, box-shadow .3s;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 850;
-      letter-spacing: .06em;
-      white-space: nowrap;
+    .nav.scrolled { background: rgba(8, 12, 20, .85); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .02em; }
+    .brand img { width: 34px; height: 34px; object-fit: contain; }
+    .brand b { color: var(--cyan); font-weight: 700; }
+    .nav-links { display: flex; gap: 4px; font-size: 14px; color: #b9c8d1; }
+    .nav-links a { padding: 7px 13px; border-radius: 10px; transition: .2s; }
+    .nav-links a:hover { color: #fff; background: rgba(255,255,255,.06); }
+    .lang {
+      display: inline-flex; padding: 3px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.03);
+      font: 600 12px 'JetBrains Mono', monospace;
     }
-
-    .brand img {
-      width: 40px;
-      height: 40px;
-      object-fit: contain;
+    .lang button { padding: 5px 10px; border-radius: 7px; color: var(--muted); background: transparent; border: 0; cursor: pointer; transition: .2s; }
+    .lang button.on { background: var(--cyan); color: #04211d; }
+    .gh-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 11px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--line); background: rgba(255,255,255,.04); transition: .2s;
     }
+    .gh-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    @media (max-width: 860px) { .nav-links { display: none; } }
+    @media (max-width: 480px) { .gh-btn span { display: none; } .gh-btn { padding: 8px 10px; } }
 
-    .brand span { color: var(--cyan); }
+    /* ---------- hero ---------- */
+    .hero { position: relative; padding: 150px 0 80px; min-height: 100vh; display: flex; align-items: center; }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } .hero-art { order: -1; max-width: 300px; margin: 0 auto; } .hero { padding-top: 120px; } }
 
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
+    .pill {
+      display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px;
+      border: 1px solid rgba(105,244,227,.28); background: rgba(105,244,227,.07);
+      color: var(--cyan); font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase;
     }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 0 rgba(105,244,227,.6); animation: pulse 2s infinite; }
+    @keyframes pulse { 70% { box-shadow: 0 0 0 10px rgba(105,244,227,0); } 100% { box-shadow: 0 0 0 0 rgba(105,244,227,0); } }
 
-    .nav-links {
-      display: flex;
-      gap: 24px;
-      color: #bdcbd0;
-      font-size: 13px;
+    .h-title { font-size: clamp(52px, 8.2vw, 104px); line-height: .98; letter-spacing: -.05em; font-weight: 700; margin: 24px 0 22px; }
+    .grad {
+      background: linear-gradient(100deg, var(--cyan), var(--blue) 55%, var(--violet));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      background-size: 200% auto; animation: shine 7s linear infinite;
     }
-
-    .nav-links a:hover, footer a:hover { color: var(--cyan); }
-
-    button {
-      padding: 8px 12px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      background: transparent;
-      color: white;
-      cursor: pointer;
-      font-weight: 700;
-    }
-
-    .hero {
-      overflow: hidden;
-      border-bottom: 1px solid var(--line);
-      background:
-        linear-gradient(90deg, rgba(6, 10, 17, .96), rgba(6, 10, 17, .82)),
-        url("assets/anatolia-labs-bg.png") center / cover;
-    }
-
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1fr .9fr;
-      align-items: center;
-      gap: 40px;
-      min-height: 600px;
-      padding: 75px 0;
-    }
-
-    .label {
-      color: var(--cyan);
-      font: 700 11px monospace;
-      letter-spacing: .15em;
-      text-transform: uppercase;
-    }
-
-    h1 {
-      margin: 22px 0;
-      font-size: clamp(50px, 6vw, 80px);
-      line-height: 1.05;
-      letter-spacing: -.06em;
-    }
-
-    h1 span.accent { color: var(--cyan); }
-
-    h2 {
-      margin: 15px 0;
-      font-size: clamp(32px, 4vw, 48px);
-      line-height: 1.15;
-      letter-spacing: -.04em;
-    }
-
-    p { color: var(--muted); }
-    .intro { max-width: 560px; font-size: 17px; }
-
-    .buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 28px;
-    }
+    @keyframes shine { to { background-position: 200% center; } }
+    .lead { max-width: 580px; font-size: 18px; color: var(--muted); }
 
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 12px 18px;
-      border: 1px solid var(--line);
-      border-radius: 5px;
-      font-size: 13px;
-      font-weight: 800;
+      display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 14px; font-weight: 600; font-size: 14px;
+      border: 1px solid var(--line); background: rgba(255,255,255,.04); transition: .25s; cursor: pointer;
     }
+    .btn:hover { transform: translateY(-2px); border-color: rgba(105,244,227,.6); }
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), #3fd2ff); color: #04211d; border-color: transparent; box-shadow: 0 10px 40px -10px rgba(105,244,227,.55); }
+    .btn.primary:hover { box-shadow: 0 14px 50px -8px rgba(105,244,227,.8); }
 
-    .btn.primary {
-      background: var(--cyan);
-      color: #08201d;
-      border-color: var(--cyan);
+    /* countdown */
+    .cd {
+      position: relative; margin-top: 38px; padding: 22px; border-radius: 24px; max-width: 620px;
+      background: linear-gradient(160deg, rgba(20,32,50,.75), rgba(10,16,26,.7));
+      border: 1px solid rgba(105,244,227,.22);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 30px 80px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06);
     }
-
-    .btn:hover { border-color: var(--cyan); }
-
-    .hero-art {
-      display: grid;
-      place-items: center;
-      min-height: 350px;
+    .cd::before {
+      content: ""; position: absolute; inset: -1px; border-radius: 24px; padding: 1px; pointer-events: none;
+      background: conic-gradient(from var(--ang, 0deg), transparent 0 70%, var(--cyan) 85%, transparent 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      animation: spin 6s linear infinite;
     }
-
-    .orbit {
-      width: min(100%, 390px);
-      aspect-ratio: 1;
-      display: grid;
-      place-items: center;
-      border: 1px solid rgba(105, 244, 227, .2);
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(34, 115, 113, .14), transparent 70%);
+    @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    @keyframes spin { to { --ang: 360deg; } }
+    .cd-label { font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .15em; text-transform: uppercase; color: var(--cyan); margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+    .cd-units { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .unit {
+      text-align: center; padding: 16px 4px 12px; border-radius: 16px; background: rgba(255,255,255,.035); border: 1px solid var(--line);
     }
+    .unit .n { font: 700 clamp(30px, 6vw, 52px)/1 'Space Grotesk', sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; display: block; }
+    .unit .n.tick { animation: tick .45s ease; }
+    @keyframes tick { 0% { transform: translateY(-6px); opacity: .3; } 100% { transform: none; opacity: 1; } }
+    .unit .l { display: block; margin-top: 8px; font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+    .cd-foot { margin-top: 14px; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .cd-done { display: none; text-align: center; padding: 18px 8px 10px; }
+    .cd.done .cd-units, .cd.done .cd-foot { display: none; }
+    .cd.done .cd-done { display: block; }
+    .cd-done h3 { font: 700 clamp(26px, 4.4vw, 38px)/1.15 'Space Grotesk', sans-serif; margin: 0; letter-spacing: -.03em; }
 
-    .orbit img {
-      width: 68%;
-      height: auto;
-      object-fit: contain;
-      filter: drop-shadow(0 0 25px rgba(38, 222, 212, .18));
+    /* hero art */
+    .hero-art { position: relative; aspect-ratio: 1; display: grid; place-items: center; width: 100%; max-width: 480px; margin-left: auto; }
+    .ring { position: absolute; border-radius: 50%; border: 1px solid rgba(105,244,227,.2); }
+    .ring.r1 { inset: 0; animation: spin2 40s linear infinite; border-style: dashed; }
+    .ring.r2 { inset: 11%; border-color: rgba(79,140,255,.3); animation: spin2 28s linear infinite reverse; }
+    .ring.r3 { inset: 22%; border-color: rgba(155,107,255,.28); }
+    .ring .sat { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--cyan); top: -6px; left: 50%; box-shadow: 0 0 20px var(--cyan); }
+    .ring.r2 .sat { background: var(--blue); box-shadow: 0 0 20px var(--blue); }
+    @keyframes spin2 { to { transform: rotate(360deg); } }
+    .glow { position: absolute; inset: 20%; border-radius: 50%; background: radial-gradient(circle, rgba(105,244,227,.35), rgba(79,140,255,.12) 55%, transparent 72%); filter: blur(24px); animation: breathe 5s ease-in-out infinite; }
+    @keyframes breathe { 50% { transform: scale(1.18); opacity: .75; } }
+    .logo-wrap { position: relative; width: 56%; transition: transform .15s ease-out; animation: float 7s ease-in-out infinite; }
+    .logo-wrap img { width: 100%; height: auto; filter: drop-shadow(0 0 35px rgba(105,244,227,.35)); }
+    @keyframes float { 50% { translate: 0 -14px; } }
+    .chip {
+      position: absolute; padding: 7px 12px; border-radius: 12px; font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .08em;
+      background: rgba(10,16,26,.8); border: 1px solid var(--line); backdrop-filter: blur(8px); white-space: nowrap;
+      animation: float 6s ease-in-out infinite;
     }
+    .chip b { color: var(--cyan); }
+    .chip.c1 { top: 8%; left: -2%; } .chip.c2 { top: 24%; right: -4%; animation-delay: -2s; }
+    .chip.c3 { bottom: 14%; left: -6%; animation-delay: -4s; } .chip.c4 { bottom: 4%; right: 6%; animation-delay: -1s; }
+    @media (max-width: 960px) { .chip { display: none; } }
 
-    .strip {
-      border-bottom: 1px solid var(--line);
-      background: #0b1019;
-    }
+    /* marquee */
+    .strip { border-block: 1px solid var(--line); background: rgba(8,12,20,.65); backdrop-filter: blur(8px); overflow: hidden; }
+    .marq { display: flex; width: max-content; animation: marq 32s linear infinite; }
+    .marq span { padding: 20px 34px; font: 600 12px 'JetBrains Mono', monospace; letter-spacing: .18em; color: #8fa3b0; white-space: nowrap; }
+    .marq span i { color: var(--cyan); font-style: normal; margin-right: 10px; }
+    @keyframes marq { to { transform: translateX(-50%); } }
 
-    .strip-inner {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 14px;
-      padding: 20px 0;
-      color: #9eafb8;
-      font: 11px monospace;
-      letter-spacing: .1em;
-    }
+    /* ---------- sections ---------- */
+    .section { padding: 110px 0; }
+    .eyebrow { font: 600 12px 'JetBrains Mono', monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); display: flex; align-items: center; gap: 12px; }
+    .eyebrow::before { content: ""; width: 32px; height: 1px; background: var(--cyan); }
+    .h2 { font-size: clamp(36px, 5.2vw, 62px); line-height: 1.05; letter-spacing: -.045em; font-weight: 700; margin: 18px 0 18px; }
+    .sub { color: var(--muted); max-width: 620px; font-size: 17px; }
 
-    section { scroll-margin-top: 24px; }
-    .section { padding: 90px 0; }
-
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      margin-top: 35px;
-      border-top: 1px solid var(--line);
-      border-left: 1px solid var(--line);
-    }
-
+    /* bento */
+    .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-top: 52px; }
     .card {
-      padding: 28px;
-      border-right: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      background: var(--panel);
+      position: relative; padding: 28px; border-radius: 24px; overflow: hidden;
+      background: var(--panel); border: 1px solid var(--line);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      transition: transform .35s, border-color .35s;
     }
-
-    .card h3 { margin: 20px 0 8px; }
-    .card p { margin: 0; font-size: 14px; }
-
-    .inside {
-      background: #0b1019;
-      border-block: 1px solid var(--line);
+    .card::before {
+      content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .35s; pointer-events: none;
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(105,244,227,.14), transparent 45%);
     }
+    .card:hover { transform: translateY(-4px); border-color: rgba(105,244,227,.35); }
+    .card:hover::before { opacity: 1; }
+    .card .idx { font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .16em; color: var(--cyan); }
+    .card h3 { font: 700 26px/1.15 'Space Grotesk', sans-serif; margin: 16px 0 10px; letter-spacing: -.03em; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    .card .ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: rgba(105,244,227,.08); border: 1px solid rgba(105,244,227,.2); color: var(--cyan); }
+    .card .ico svg { width: 22px; height: 22px; }
+    .span2 { grid-column: span 2; } .span3 { grid-column: span 3; } .span4 { grid-column: span 4; }
+    @media (max-width: 960px) { .bento { grid-template-columns: repeat(2, 1fr); } .span2, .span3, .span4 { grid-column: span 1; } .span4 { grid-column: span 2; } }
+    @media (max-width: 600px) { .bento { grid-template-columns: 1fr; } .span4 { grid-column: span 1; } }
+    .big { font: 700 clamp(60px, 9vw, 110px)/.9 'Space Grotesk', sans-serif; letter-spacing: -.06em; }
 
-    .inside-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 60px;
+    .more { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 16px; }
+    @media (max-width: 960px) { .more { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .more { grid-template-columns: 1fr; } }
+    .mini { padding: 22px; border-radius: 20px; border: 1px solid var(--line); background: rgba(255,255,255,.02); transition: .3s; }
+    .mini:hover { border-color: rgba(105,244,227,.3); background: rgba(105,244,227,.04); }
+    .mini h4 { margin: 0 0 6px; font: 700 18px 'Space Grotesk', sans-serif; letter-spacing: -.02em; }
+    .mini p { margin: 0; font-size: 14px; color: var(--muted); }
+    .mini .tag { font: 600 10px 'JetBrains Mono', monospace; letter-spacing: .15em; color: var(--cyan); text-transform: uppercase; display: block; margin-bottom: 10px; }
+
+    /* under the hood */
+    .inside { background: linear-gradient(180deg, rgba(8,12,20,.0), rgba(10,16,26,.75) 20%, rgba(10,16,26,.75) 80%, rgba(8,12,20,0)); }
+    .inside-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+    @media (max-width: 900px) { .inside-grid { grid-template-columns: 1fr; gap: 36px; } }
+    .terminal { border-radius: 20px; border: 1px solid var(--line); background: rgba(6,10,17,.9); overflow: hidden; box-shadow: 0 30px 80px -30px #000; }
+    .t-bar { display: flex; align-items: center; gap: 7px; padding: 13px 16px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.025); }
+    .t-bar i { width: 11px; height: 11px; border-radius: 50%; background: #2a3646; }
+    .t-bar i:nth-child(1) { background: #ff5f57; } .t-bar i:nth-child(2) { background: #febc2e; } .t-bar i:nth-child(3) { background: #28c840; }
+    .t-bar span { margin-left: 10px; font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); }
+    .spec { display: flex; justify-content: space-between; gap: 20px; padding: 17px 22px; border-bottom: 1px solid var(--line); transition: background .25s; }
+    .spec:last-child { border: 0; }
+    .spec:hover { background: rgba(105,244,227,.04); }
+    .spec span { color: var(--muted); font: 500 13px 'JetBrains Mono', monospace; }
+    .spec strong { font-weight: 600; text-align: right; }
+    .warn {
+      margin-top: 26px; padding: 18px 20px; border-radius: 16px; display: flex; gap: 14px;
+      border: 1px solid rgba(255, 190, 80, .3); background: rgba(255, 190, 80, .06); color: #e8d5ae; font-size: 14px;
     }
+    .warn svg { flex: none; width: 22px; height: 22px; color: #ffbe50; margin-top: 2px; }
 
-    .spec {
-      display: flex;
-      justify-content: space-between;
-      gap: 20px;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--line);
+    /* compat */
+    .compat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 44px; }
+    @media (max-width: 960px) { .compat { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .compat { grid-template-columns: 1fr; } }
+
+    /* release */
+    .release {
+      position: relative; border-radius: 32px; overflow: hidden; padding: clamp(32px, 6vw, 72px); text-align: center;
+      border: 1px solid rgba(105,244,227,.25);
+      background:
+        radial-gradient(700px circle at 50% 0%, rgba(105,244,227,.16), transparent 60%),
+        radial-gradient(600px circle at 90% 100%, rgba(124,58,237,.18), transparent 60%),
+        rgba(12,19,30,.8);
     }
+    .date-badge { display: inline-flex; align-items: center; gap: 12px; margin-top: 28px; padding: 14px 24px; border-radius: 16px; border: 1px solid rgba(105,244,227,.3); background: rgba(105,244,227,.07); font: 700 20px 'Space Grotesk', sans-serif; }
+    .date-badge svg { width: 22px; height: 22px; color: var(--cyan); }
 
-    .spec span { color: var(--muted); }
+    /* team */
+    .team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 44px; }
+    @media (max-width: 960px) { .team { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .team { grid-template-columns: 1fr; } }
+    .member { text-align: center; padding: 30px 20px; }
+    .member img { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 16px; border: 2px solid rgba(105,244,227,.35); object-fit: cover; background: #101a28; transition: .3s; }
+    .member:hover img { border-color: var(--cyan); box-shadow: 0 0 30px rgba(105,244,227,.35); }
+    .member h4 { margin: 0; font: 700 17px 'Space Grotesk', sans-serif; }
+    .member span { font: 500 12px 'JetBrains Mono', monospace; color: var(--cyan); }
 
-    .release-box {
-      padding: 40px;
-      border: 1px solid rgba(105, 244, 227, .23);
-      background: #101720;
-    }
+    /* contact */
+    .contact { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; margin-top: 44px; }
+    @media (max-width: 860px) { .contact { grid-template-columns: 1fr; } }
+    .link-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.025); transition: .25s; font-size: 14px; }
+    .link-row + .link-row { margin-top: 10px; }
+    .link-row:hover { border-color: rgba(105,244,227,.45); transform: translateX(4px); }
+    .link-row small { display: block; font: 500 10px 'JetBrains Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+    .link-row strong { font-weight: 600; word-break: break-all; }
+    .link-row svg { width: 18px; height: 18px; color: var(--cyan); flex: none; }
 
-    .fineprint { font-size: 13px; }
+    /* footer */
+    footer { border-top: 1px solid var(--line); background: rgba(5,7,13,.9); }
+    .foot-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; padding: 56px 0 36px; }
+    @media (max-width: 800px) { .foot-grid { grid-template-columns: 1fr; gap: 28px; } }
+    .foot-grid h5 { margin: 0 0 14px; font: 600 11px 'JetBrains Mono', monospace; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+    .foot-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 14px; color: #b9c8d1; }
+    .foot-grid a:hover { color: var(--cyan); }
+    .foot-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 22px 0 34px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 
-    footer {
-      border-top: 1px solid var(--line);
-      padding: 32px 0;
-      color: #9baeb7;
-      font-size: 13px;
-    }
-
-    .footer-inner, .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .footer-links { justify-content: flex-start; }
-
-    @media (max-width: 700px) {
-      .nav-links { display: none; }
-      .hero-grid, .inside-grid, .cards { grid-template-columns: 1fr; }
-      .hero-grid { padding: 65px 0 45px; }
-      .hero-art { min-height: 270px; }
-      .orbit { width: 260px; }
-      .section { padding: 70px 0; }
-      .release-box { padding: 28px; }
-    }
+    /* reveal */
+    .rv { opacity: 0; transform: translateY(26px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+    .rv.in { opacity: 1; transform: none; }
+    .rv[data-d="1"] { transition-delay: .08s; } .rv[data-d="2"] { transition-delay: .16s; } .rv[data-d="3"] { transition-delay: .24s; }
 
     @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .rv { opacity: 1; transform: none; }
     }
   </style>
 </head>
-
 <body>
-  <header>
-    <div class="wrap nav">
-      <a class="brand" href="#top">
-        <img src="assets/logo.png" alt="">
-        ANATOL-X</span>
+  <canvas id="bgCanvas"></canvas>
+  <div class="aurora"><i></i><i></i><i></i></div>
+
+  <!-- NAV -->
+  <div class="nav-shell">
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#top" class="brand display">
+        <img data-logo alt="Anatol-X logo" width="34" height="34">
+        <span class="text-white">Anatol<b>-X</b></span>
       </a>
-
-      <div class="nav-right">
-        <nav class="nav-links" aria-label="Ana menü / Main menu">
-          <a href="#ozellikler"><span class="tr">Özellikler</span><span class="en">Features</span></a>
-          <a href="#teknoloji"><span class="tr">Teknoloji</span><span class="en">Technology</span></a>
-          <a href="#durum"><span class="tr">Yayın durumu</span><span class="en">Release status</span></a>
-        </nav>
-        <button id="language" type="button" aria-label="Switch to English">EN</button>
+      <div class="nav-links">
+        <a href="#features" data-i18n="nav_features">Features</a>
+        <a href="#inside" data-i18n="nav_inside">Under the hood</a>
+        <a href="#release" data-i18n="nav_release">Release</a>
+        <a href="#team" data-i18n="nav_team">Team</a>
+        <a href="#contact" data-i18n="nav_contact">Contact</a>
       </div>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero" id="top">
-      <div class="wrap hero-grid">
-        <div>
-          <div class="label">
-            <span class="tr">ANATOLIA LABS / GELİŞTİRME AŞAMASINDA</span>
-            <span class="en">ANATOLIA LABS / IN DEVELOPMENT</span>
-          </div>
-
-          <h1>
-            <span class="tr">Kendi yolunu<br><span class="accent">aç.</span></span>
-            <span class="en">Make it<br><span class="accent">your own.</span></span>
-          </h1>
-
-          <p class="intro">
-            <span class="tr">Güçlü bir temel, sana ait bir masaüstü. Anatol-X; oyun, üretkenlik ve günlük kullanım için geliştirilen Debian tabanlı bir Linux deneyimi.</span>
-            <span class="en">A solid foundation, a desktop that feels like yours. Anatol-X is a Debian-based Linux experience in development for gaming, productivity and everyday use.</span>
-          </p>
-
-          <div class="buttons">
-            <a class="btn primary" href="#durum">
-              <span class="tr">Yayın durumunu gör ↗</span>
-              <span class="en">See release status ↗</span>
-            </a>
-            <a class="btn" href="#ozellikler">
-              <span class="tr">Anatol-X’i keşfet ↓</span>
-              <span class="en">Explore Anatol-X ↓</span>
-            </a>
-          </div>
-
-          <p class="fineprint">
-            <span class="tr">Henüz herkese açık bir kararlı sürüm yok.</span>
-            <span class="en">A public stable release is not available yet.</span>
-          </p>
+      <div class="flex items-center gap-2">
+        <div class="lang" role="group" aria-label="Language">
+          <button data-lang="en" type="button">EN</button>
+          <button data-lang="tr" type="button">TR</button>
         </div>
+        <a class="gh-btn" href="https://github.com/AnatoliaLabs/Anatol-X" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2.15c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.76.11 3.05.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </nav>
+  </div>
 
-        <div class="hero-art" aria-hidden="true">
-          <div class="orbit">
-            <img src="assets/logo.png" alt="">
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="grid-bg"></div>
+      <div class="wrap">
+        <div class="hero-grid">
+          <div>
+            <div class="pill rv"><span class="dot"></span><span data-i18n="pill">Anatolia Labs / In development</span></div>
+
+            <h1 class="h-title display rv" data-d="1">
+              <span data-i18n-html="h1a">Make it</span><br>
+              <span class="grad" data-i18n-html="h1b">your own.</span>
+            </h1>
+
+            <p class="lead rv" data-d="2" data-i18n="lead">A solid foundation, a desktop that feels like yours. Anatol-X is a Debian-based Linux experience in development for gaming, productivity and everyday use.</p>
+
+            <!-- COUNTDOWN -->
+            <div class="cd rv" data-d="3" id="cd">
+              <div class="cd-label"><span class="dot"></span><span data-i18n="cd_label">Time left until Anatol-X 1.0 is released</span></div>
+              <div class="cd-units" aria-live="off">
+                <div class="unit"><span class="n" id="cd-d">00</span><span class="l" data-i18n="u_days">Days</span></div>
+                <div class="unit"><span class="n" id="cd-h">00</span><span class="l" data-i18n="u_hours">Hours</span></div>
+                <div class="unit"><span class="n" id="cd-m">00</span><span class="l" data-i18n="u_mins">Minutes</span></div>
+                <div class="unit"><span class="n" id="cd-s">00</span><span class="l" data-i18n="u_secs">Seconds</span></div>
+              </div>
+              <div class="cd-foot">
+                <span class="mono" id="cd-date">9 Feb 2027</span>
+                <span data-i18n="notyet">A public stable release is not available yet.</span>
+              </div>
+              <div class="cd-done" role="status">
+                <h3 class="grad" data-i18n="cd_done">Anatol-X 1.0 will be released within days.</h3>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3 mt-8 rv" data-d="3">
+              <a class="btn primary" href="#features">
+                <span data-i18n="cta_explore">Explore Anatol-X</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+              <a class="btn" href="https://github.com/AnatoliaLabs/Anatol-X" target="_blank" rel="noopener" data-i18n="cta_src">View the source</a>
+            </div>
+          </div>
+
+          <div class="hero-art rv" data-d="2" id="art">
+            <div class="glow"></div>
+            <div class="ring r1"><span class="sat"></span></div>
+            <div class="ring r2"><span class="sat"></span></div>
+            <div class="ring r3"></div>
+            <div class="logo-wrap" id="logoWrap"><img data-logo alt="Anatol-X"></div>
+            <span class="chip c1"><b>/</b> DEBIAN 13</span>
+            <span class="chip c2"><b>/</b> KDE PLASMA 6</span>
+            <span class="chip c3"><b>/</b> LIQUORIX</span>
+            <span class="chip c4"><b>/</b> AMD64</span>
           </div>
         </div>
       </div>
     </section>
 
-    <div class="strip">
-      <div class="wrap strip-inner">
-        <span>/ DEBIAN 13</span>
-        <span>/ KDE PLASMA 6</span>
-        <span>/ LIQUORIX</span>
-        <span>/ AMD64</span>
+    <!-- STRIP -->
+    <div class="strip" aria-hidden="true">
+      <div class="marq">
+        <span><i>/</i>DEBIAN 13</span><span><i>/</i>KDE PLASMA 6</span><span><i>/</i>LIQUORIX</span><span><i>/</i>AMD64</span><span><i>/</i>WAYLAND</span><span><i>/</i>FLATPAK</span><span><i>/</i>WINE</span><span><i>/</i>CALAMARES</span>
+        <span><i>/</i>DEBIAN 13</span><span><i>/</i>KDE PLASMA 6</span><span><i>/</i>LIQUORIX</span><span><i>/</i>AMD64</span><span><i>/</i>WAYLAND</span><span><i>/</i>FLATPAK</span><span><i>/</i>WINE</span><span><i>/</i>CALAMARES</span>
       </div>
     </div>
 
-    <section class="section wrap" id="ozellikler">
-      <div class="label">
-        <span class="tr">01 / Neden Anatol-X?</span>
-        <span class="en">01 / Why Anatol-X?</span>
-      </div>
+    <!-- FEATURES -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="eyebrow rv" data-i18n="f_eyebrow">01 / Why Anatol-X?</div>
+        <h2 class="h2 display rv" data-d="1" data-i18n-html="f_title">Built on a solid<br>foundation.</h2>
+        <p class="sub rv" data-d="2" data-i18n="f_sub">We bring a familiar foundation together with a customizable desktop and tools from Anatolia Labs.</p>
 
-      <h2>
-        <span class="tr">Temeli sağlam.<br>Yolu açık.</span>
-        <span class="en">Built on a solid<br>foundation.</span>
-      </h2>
+        <div class="bento">
+          <article class="card span4 rv">
+            <div class="flex justify-between items-start gap-6 flex-wrap">
+              <div>
+                <span class="idx">01 / BASE</span>
+                <h3>Debian 13 Trixie</h3>
+                <p data-i18n="c1">A system based on Debian's stable release.</p>
+              </div>
+              <div class="big grad">13</div>
+            </div>
+          </article>
 
-      <p>
-        <span class="tr">Tanıdık bir altyapıyı, kişiselleştirilebilir bir masaüstü ve Anatolia Labs araçlarıyla bir araya getiriyoruz.</span>
-        <span class="en">We bring a familiar foundation together with a customizable desktop and tools from Anatolia Labs.</span>
-      </p>
+          <article class="card span2 rv" data-d="1">
+            <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+            <span class="idx block mt-5">02 / DESKTOP</span>
+            <h3 style="margin-top:8px">KDE Plasma 6</h3>
+            <p data-i18n="c2">A customizable desktop with Wayland as the default session.</p>
+          </article>
 
-      <div class="cards">
-        <article class="card">
-          <div class="label">01 / BASE</div>
-          <h3>Debian 13 Trixie</h3>
-          <p>
-            <span class="tr">Debian’ın kararlı sürümünü temel alan bir sistem.</span>
-            <span class="en">A system based on Debian's stable release.</span>
-          </p>
-        </article>
+          <article class="card span2 rv">
+            <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></div>
+            <span class="idx block mt-5">03 / KERNEL</span>
+            <h3 style="margin-top:8px">Liquorix</h3>
+            <p data-i18n="c3">The development ISO uses the desktop-oriented Liquorix kernel.</p>
+          </article>
 
-        <article class="card">
-          <div class="label">02 / DESKTOP</div>
-          <h3>KDE Plasma 6</h3>
-          <p>
-            <span class="tr">Kişiselleştirilebilir bir masaüstü; varsayılan oturum Wayland.</span>
-            <span class="en">A customizable desktop with Wayland as the default session.</span>
-          </p>
-        </article>
+          <article class="card span2 rv" data-d="1">
+            <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div>
+            <span class="idx block mt-5">04 / BROWSER</span>
+            <h3 style="margin-top:8px">Anatolium</h3>
+            <p data-i18n="c4">A system browser built on Firefox ESR.</p>
+          </article>
 
-        <article class="card">
-          <div class="label">03 / KERNEL</div>
-          <h3>Liquorix</h3>
-          <p>
-            <span class="tr">Geliştirme ISO’sunda masaüstü odaklı Liquorix çekirdeği kullanılır.</span>
-            <span class="en">The development ISO uses the desktop-oriented Liquorix kernel.</span>
-          </p>
-        </article>
+          <article class="card span2 rv" data-d="2">
+            <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+            <span class="idx block mt-5">05 / UPDATES</span>
+            <h3 style="margin-top:8px" data-i18n="c5t">Signed packages</h3>
+            <p data-i18n="c5">Anatol-X packages are distributed through a signature-verified APT repository.</p>
+          </article>
 
-        <article class="card">
-          <div class="label">04 / BROWSER</div>
-          <h3>Anatolium</h3>
-          <p>
-            <span class="tr">Firefox ESR üzerine kurulu sistem tarayıcısı.</span>
-            <span class="en">A system browser built on Firefox ESR.</span>
-          </p>
-        </article>
+          <article class="card span2 rv" data-d="3">
+            <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2z"/></svg></div>
+            <span class="idx block mt-5">06 / IDENTITY</span>
+            <h3 style="margin-top:8px">Anatol-X</h3>
+            <p data-i18n="c6">An Anatol-X identity extending from the desktop to the GRUB theme.</p>
+          </article>
+        </div>
 
-        <article class="card">
-          <div class="label">05 / UPDATES</div>
-          <h3>
-            <span class="tr">İmzalı paketler</span>
-            <span class="en">Signed packages</span>
-          </h3>
-          <p>
-            <span class="tr">Anatol-X paketleri imza doğrulaması kullanılan APT deposu üzerinden dağıtılır.</span>
-            <span class="en">Anatol-X packages are distributed through a signature-verified APT repository.</span>
-          </p>
-        </article>
-
-        <article class="card">
-          <div class="label">06 / IDENTITY</div>
-          <h3>Anatol-X</h3>
-          <p>
-            <span class="tr">Masaüstünden GRUB temasına uzanan Anatol-X kimliği.</span>
-            <span class="en">An Anatol-X identity extending from the desktop to the GRUB theme.</span>
-          </p>
-        </article>
+        <div class="more">
+          <div class="mini rv"><span class="tag">Discover · Flatpak</span><h4>KDE Discover</h4><p data-i18n="m1">Flatpak is the preferred application source, with Flathub configured.</p></div>
+          <div class="mini rv" data-d="1"><span class="tag">Wine</span><h4>Wine</h4><p data-i18n="m2">Includes 32-bit and 64-bit support.</p></div>
+          <div class="mini rv" data-d="2"><span class="tag">Installer</span><h4>Calamares</h4><p data-i18n="m3">Graphical installation for the live image.</p></div>
+          <div class="mini rv" data-d="3"><span class="tag">Boot</span><h4>GRUB Theme</h4><p data-i18n="m4">A custom Anatol-X GRUB theme for the live image and the installed system.</p></div>
+        </div>
       </div>
     </section>
 
-    <section class="section inside" id="teknoloji">
+    <!-- UNDER THE HOOD -->
+    <section class="section inside" id="inside">
       <div class="wrap inside-grid">
         <div>
-          <div class="label">
-            <span class="tr">02 / İçinde neler var?</span>
-            <span class="en">02 / Under the hood</span>
+          <div class="eyebrow rv" data-i18n="i_eyebrow">02 / Under the hood</div>
+          <h2 class="h2 display rv" data-d="1" data-i18n="i_title">Details matter.</h2>
+          <p class="sub rv" data-d="2" data-i18n="i_sub">Anatol-X is still in development. These details describe the current configuration and may change before release.</p>
+          <div class="warn rv" data-d="3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>
+            <span data-i18n="i_warn">Liquorix is not signed for standard Secure Boot. Disabling Secure Boot may be necessary without custom signing. Hardware and driver compatibility should be tested.</span>
           </div>
-
-          <h2>
-            <span class="tr">Detaylar önemlidir.</span>
-            <span class="en">Details matter.</span>
-          </h2>
-
-          <p>
-            <span class="tr">Anatol-X geliştirilmeye devam ediyor. Bu bilgiler mevcut yapılandırmayı anlatır ve yayınlanmadan önce değişebilir.</span>
-            <span class="en">Anatol-X is still in development. These details describe the current configuration and may change before release.</span>
-          </p>
-
-          <p class="fineprint">
-            <span class="tr">Liquorix çekirdeği standart Secure Boot için imzalı değildir. Özel imzalama yapılmadıysa Secure Boot’u kapatmak gerekebilir. Donanım ve sürücü uyumluluğu test edilmelidir.</span>
-            <span class="en">Liquorix is not signed for standard Secure Boot. Disabling Secure Boot may be necessary without custom signing. Hardware and driver compatibility should be tested.</span>
-          </p>
         </div>
 
-        <div>
+        <div class="terminal rv" data-d="2">
+          <div class="t-bar"><i></i><i></i><i></i><span>anatol-x — system.conf</span></div>
           <div class="spec"><span>Base</span><strong>Debian 13 Trixie</strong></div>
           <div class="spec"><span>Desktop</span><strong>KDE Plasma 6 / Wayland</strong></div>
           <div class="spec"><span>Kernel</span><strong>Liquorix</strong></div>
@@ -474,61 +496,334 @@
       </div>
     </section>
 
-    <section class="section wrap" id="durum">
-      <div class="release-box">
-        <div class="label">
-          <span class="tr">Sırada ne var?</span>
-          <span class="en">What's next?</span>
+    <!-- COMPATIBILITY -->
+    <section class="section" style="padding-top:40px">
+      <div class="wrap">
+        <div class="eyebrow rv" data-i18n="k_eyebrow">Compatibility notes</div>
+        <h2 class="h2 display rv" data-d="1" data-i18n="k_title">Good to know.</h2>
+        <div class="compat">
+          <div class="card rv"><span class="idx">ARCH</span><h3 style="font-size:20px" data-i18n="k1t">Architecture</h3><p data-i18n="k1">The current development image targets amd64 / x86-64.</p></div>
+          <div class="card rv" data-d="1"><span class="idx">SECURE BOOT</span><h3 style="font-size:20px">Secure Boot</h3><p data-i18n="k2">Liquorix kernels are not signed for standard Secure Boot. Disabling Secure Boot may be necessary unless you use a suitable custom signing and enrollment setup.</p></div>
+          <div class="card rv" data-d="2"><span class="idx">HW</span><h3 style="font-size:20px" data-i18n="k3t">Hardware</h3><p data-i18n="k3">Graphics drivers, Wi-Fi, and other hardware should be tested on the intended device.</p></div>
+          <div class="card rv" data-d="3"><span class="idx">WINE</span><h3 style="font-size:20px">Wine</h3><p data-i18n="k4">Compatibility varies by application. Some Windows software, games, and anti-cheat systems may not work.</p></div>
         </div>
+      </div>
+    </section>
 
-        <h2>
-          <span class="tr">Çok yakında.</span>
-          <span class="en">Coming soon.</span>
-        </h2>
+    <!-- RELEASE -->
+    <section class="section" id="release" style="padding-top:40px">
+      <div class="wrap">
+        <div class="release rv">
+          <div class="eyebrow justify-center" style="justify-content:center" data-i18n="r_eyebrow">What's next?</div>
+          <h2 class="h2 display" style="margin-bottom:16px"><span class="grad" data-i18n="r_title">Coming soon.</span></h2>
+          <p class="sub" style="margin-inline:auto" data-i18n="r_text">We're continuing to build Anatol-X. Download information will appear here when the public release is ready.</p>
+          <div class="date-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+            <span><span data-i18n="r_date_l">Anatol-X 1.0 Release Date:</span> <span id="relDate">February 9, 2027</span></span>
+          </div>
+          <p class="mt-6 text-sm" style="color:var(--muted)" data-i18n="r_dl">Download information and installation instructions will be shared on this website when the release is ready.</p>
+        </div>
+      </div>
+    </section>
 
-        <p>
-          <span class="tr">Anatol-X üzerinde çalışmaya devam ediyoruz. Herkese açık sürüm hazır olduğunda indirme bilgilerini burada paylaşacağız. Anatol-X 1.0 Çıkış Tarihi 9 Şubat 2027.</span>
-          <span class="en">We're continuing to build Anatol-X. Download information will appear here when the public release is ready. Anatol-X 1.0 Release Date: February 9, 2027.</span>
-        </p>
-
-        <div class="buttons">
-          <a class="btn primary" href="https://github.com/AnatoliaLabs/Anatol-X">
-            <span class="tr">Projeyi GitHub’da izle ↗</span>
-            <span class="en">Follow the project on GitHub ↗</span>
+    <!-- TEAM -->
+    <section class="section" id="team" style="padding-top:40px">
+      <div class="wrap">
+        <div class="eyebrow rv" data-i18n="t_eyebrow">Developers &amp; core team</div>
+        <h2 class="h2 display rv" data-d="1" data-i18n="t_title">The people behind it.</h2>
+        <div class="team">
+          <a class="card member rv" href="https://github.com/yusufbaran11" target="_blank" rel="noopener">
+            <img src="https://github.com/yusufbaran11.png?size=160" alt="Yusuf Baran Kolsuzoğlu" loading="lazy">
+            <h4>Yusuf Baran Kolsuzoğlu</h4><span>@yusufbaran11</span>
           </a>
+          <a class="card member rv" data-d="1" href="https://github.com/C-Stone-Labs" target="_blank" rel="noopener">
+            <img src="https://github.com/C-Stone-Labs.png?size=160" alt="Kağan Kırıktaş" loading="lazy">
+            <h4>Kağan Kırıktaş</h4><span>@C-Stone-Labs</span>
+          </a>
+          <a class="card member rv" data-d="2" href="https://github.com/cumaturanyenilmez-rgb" target="_blank" rel="noopener">
+            <img src="https://github.com/cumaturanyenilmez-rgb.png?size=160" alt="Cuma Turan Yenilmez" loading="lazy">
+            <h4>Cuma Turan Yenilmez</h4><span>@cumaturanyenilmez-rgb</span>
+          </a>
+          <a class="card member rv" data-d="3" href="https://github.com/ATDNexus" target="_blank" rel="noopener">
+            <img src="https://github.com/ATDNexus.png?size=160" alt="Ali Turan Dal" loading="lazy">
+            <h4>Ali Turan Dal</h4><span>@ATDNexus</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section" id="contact" style="padding-top:40px">
+      <div class="wrap">
+        <div class="eyebrow rv" data-i18n="n_eyebrow">Feedback and contact</div>
+        <h2 class="h2 display rv" data-d="1" data-i18n="n_title">Found a problem or have an idea?</h2>
+        <div class="contact">
+          <div class="card rv">
+            <span class="idx">GITHUB</span>
+            <h3 style="font-size:22px" data-i18n="n_issue_t">Open an issue</h3>
+            <p style="margin-bottom:22px" data-i18n="n_issue">Feedback, bug reports, and new ideas are welcome.</p>
+            <a class="btn primary" href="https://github.com/AnatoliaLabs/Anatol-X/issues" target="_blank" rel="noopener">GitHub Issues
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>
+            </a>
+          </div>
+          <div class="rv" data-d="1">
+            <a class="link-row" href="mailto:anatoliaosf@proton.me"><div><small data-i18n="n_m1">Primary email</small><strong>anatoliaosf@proton.me</strong></div>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a>
+            <a class="link-row" href="mailto:anatoliaosf@gmail.com"><div><small data-i18n="n_m2">Secondary email</small><strong>anatoliaosf@gmail.com</strong></div>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a>
+            <a class="link-row" href="https://github.com/AnatoliaLabs/anatol-x-apt" target="_blank" rel="noopener"><div><small data-i18n="n_apt">Packages</small><strong>Anatol-X APT repository</strong></div>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
+  <!-- FOOTER -->
   <footer>
-    <div class="wrap footer-inner">
-      <strong>ANATOL-X / ANATOLIA LABS</strong>
-
-      <div class="footer-links">
-        <a href="https://youtube.com/@anatolialabss" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
-        <a href="https://whatsapp.com/channel/0029VbCswdbLdQea9GEP3l10" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
-        <a href="https://github.com/AnatoliaLabs/Anatol-X">GitHub ↗</a>
-        <a href="https://anatolialabs.github.io/anatol-x-apt/">APT ↗</a>
-        <a href="#top">↑</a>
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <a href="#top" class="brand display"><img data-logo alt="" width="34" height="34"><span class="text-white">Anatol<b>-X</b></span></a>
+          <p class="mt-4 text-sm max-w-xs" style="color:var(--muted)" data-i18n="ft_text">A Debian-based Linux experience in development by Anatolia Labs.</p>
+        </div>
+        <div>
+          <h5 data-i18n="ft_links">Links</h5>
+          <ul>
+            <li><a href="https://anatolialabs.github.io/" target="_blank" rel="noopener">Anatolia Labs — Website</a></li>
+            <li><a href="https://anatolialabs.github.io/Anatol-X/">Anatol-X — Website</a></li>
+            <li><a href="https://github.com/AnatoliaLabs" target="_blank" rel="noopener">GitHub — AnatoliaLabs</a></li>
+            <li><a href="https://github.com/AnatoliaLabs/Anatol-X" target="_blank" rel="noopener">Anatol-X — GitHub</a></li>
+            <li><a href="https://github.com/AnatoliaLabs/anatol-x-apt" target="_blank" rel="noopener">Anatol-X APT repository</a></li>
+          </ul>
+        </div>
+        <div>
+          <h5 data-i18n="ft_thanks">Acknowledgments</h5>
+          <ul>
+            <li><a href="https://www.debian.org/" target="_blank" rel="noopener">Debian</a></li>
+            <li><a href="https://kde.org/plasma-desktop/" target="_blank" rel="noopener">KDE Plasma</a></li>
+            <li><a href="https://liquorix.net/" target="_blank" rel="noopener">Liquorix</a></li>
+            <li><a href="https://live-team.pages.debian.net/" target="_blank" rel="noopener">Debian Live</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span>© <span id="yr">2026</span> Anatolia Labs · <span data-i18n="ft_made">Made by Anatolia Labs</span></span>
+        <span data-i18n-html="ft_lic">Licensed under the <a href="https://github.com/AnatoliaLabs/Anatol-X/blob/main/LICENSE" target="_blank" rel="noopener" style="text-decoration:underline">GNU GPL v3.0</a>. Third-party components may use their own licenses.</span>
       </div>
     </div>
   </footer>
 
-  <script>
-    (() => {
-      const button = document.getElementById("language");
+<script>
+(function () {
+  /* ---------- i18n ---------- */
+  var T = {
+    en: {
+      title: 'Anatol-X — Make it your own.',
+      desc: 'Anatol-X: a Debian 13 based Linux distribution with KDE Plasma 6, built for gaming, productivity and everyday use.',
+      nav_features: 'Features', nav_inside: 'Under the hood', nav_release: 'Release', nav_team: 'Team', nav_contact: 'Contact',
+      pill: 'Anatolia Labs / In development',
+      h1a: 'Make it', h1b: 'your own.',
+      lead: 'A solid foundation, a desktop that feels like yours. Anatol-X is a Debian-based Linux experience in development for gaming, productivity and everyday use.',
+      cd_label: 'Time left until Anatol-X 1.0 is released',
+      u_days: 'Days', u_hours: 'Hours', u_mins: 'Minutes', u_secs: 'Seconds',
+      notyet: 'A public stable release is not available yet.',
+      cd_done: 'Anatol-X 1.0 will be released within days.',
+      cta_explore: 'Explore Anatol-X', cta_src: 'View the source',
+      f_eyebrow: '01 / Why Anatol-X?', f_title: 'Built on a solid<br>foundation.',
+      f_sub: 'We bring a familiar foundation together with a customizable desktop and tools from Anatolia Labs.',
+      c1: "A system based on Debian's stable release.",
+      c2: 'A customizable desktop with Wayland as the default session.',
+      c3: 'The development ISO uses the desktop-oriented Liquorix kernel.',
+      c4: 'A system browser built on Firefox ESR.',
+      c5t: 'Signed packages',
+      c5: 'Anatol-X packages are distributed through a signature-verified APT repository.',
+      c6: 'An Anatol-X identity extending from the desktop to the GRUB theme.',
+      m1: 'Flatpak is the preferred application source, with Flathub configured.',
+      m2: 'Includes 32-bit and 64-bit support.',
+      m3: 'Graphical installation for the live image.',
+      m4: 'A custom Anatol-X GRUB theme for the live image and the installed system.',
+      i_eyebrow: '02 / Under the hood', i_title: 'Details matter.',
+      i_sub: 'Anatol-X is still in development. These details describe the current configuration and may change before release.',
+      i_warn: 'Liquorix is not signed for standard Secure Boot. Disabling Secure Boot may be necessary without custom signing. Hardware and driver compatibility should be tested.',
+      k_eyebrow: 'Compatibility notes', k_title: 'Good to know.',
+      k1t: 'Architecture', k1: 'The current development image targets amd64 / x86-64.',
+      k2: 'Liquorix kernels are not signed for standard Secure Boot. Disabling Secure Boot may be necessary unless you use a suitable custom signing and enrollment setup.',
+      k3t: 'Hardware', k3: 'Graphics drivers, Wi-Fi, and other hardware should be tested on the intended device.',
+      k4: 'Compatibility varies by application. Some Windows software, games, and anti-cheat systems may not work.',
+      r_eyebrow: "What's next?", r_title: 'Coming soon.',
+      r_text: "We're continuing to build Anatol-X. Download information will appear here when the public release is ready.",
+      r_date_l: 'Anatol-X 1.0 Release Date:',
+      r_dl: 'Download information and installation instructions will be shared on this website when the release is ready.',
+      t_eyebrow: 'Developers & core team', t_title: 'The people behind it.',
+      n_eyebrow: 'Feedback and contact', n_title: 'Found a problem or have an idea?',
+      n_issue_t: 'Open an issue', n_issue: 'Feedback, bug reports, and new ideas are welcome.',
+      n_m1: 'Primary email', n_m2: 'Secondary email', n_apt: 'Packages',
+      ft_text: 'A Debian-based Linux experience in development by Anatolia Labs.',
+      ft_links: 'Links', ft_thanks: 'Acknowledgments', ft_made: 'Made by Anatolia Labs',
+      ft_lic: 'Licensed under the <a href="https://github.com/AnatoliaLabs/Anatol-X/blob/main/LICENSE" target="_blank" rel="noopener" style="text-decoration:underline">GNU GPL v3.0</a>. Third-party components may use their own licenses.'
+    },
+    tr: {
+      title: 'Anatol-X — Kendi yolunu aç.',
+      desc: 'Anatol-X: Oyun, üretkenlik ve günlük kullanım için geliştirilen, KDE Plasma 6 içeren Debian 13 tabanlı Linux dağıtımı.',
+      nav_features: 'Özellikler', nav_inside: 'İçinde neler var?', nav_release: 'Yayın', nav_team: 'Ekip', nav_contact: 'İletişim',
+      pill: 'Anatolia Labs / Geliştirme aşamasında',
+      h1a: 'Kendi yolunu', h1b: 'aç.',
+      lead: 'Güçlü bir temel, sana ait bir masaüstü. Anatol-X; oyun, üretkenlik ve günlük kullanım için geliştirilen Debian tabanlı bir Linux deneyimi.',
+      cd_label: 'Anatol-X 1.0 yayınlanmasına kalan süre',
+      u_days: 'Gün', u_hours: 'Saat', u_mins: 'Dakika', u_secs: 'Saniye',
+      notyet: 'Henüz herkese açık bir kararlı sürüm yok.',
+      cd_done: 'Anatol-X 1.0 gün içinde yayınlanacak.',
+      cta_explore: "Anatol-X'i keşfet", cta_src: 'Kaynağı görüntüle',
+      f_eyebrow: '01 / Neden Anatol-X?', f_title: 'Temeli sağlam.<br>Yolu açık.',
+      f_sub: 'Tanıdık bir altyapıyı, kişiselleştirilebilir bir masaüstü ve Anatolia Labs araçlarıyla bir araya getiriyoruz.',
+      c1: 'Debian’ın kararlı sürümünü temel alan bir sistem.',
+      c2: 'Kişiselleştirilebilir bir masaüstü; varsayılan oturum Wayland.',
+      c3: 'Geliştirme ISO’sunda masaüstü odaklı Liquorix çekirdeği kullanılır.',
+      c4: 'Firefox ESR üzerine kurulu sistem tarayıcısı.',
+      c5t: 'İmzalı paketler',
+      c5: 'Anatol-X paketleri imza doğrulaması kullanılan APT deposu üzerinden dağıtılır.',
+      c6: 'Masaüstünden GRUB temasına uzanan Anatol-X kimliği.',
+      m1: 'Flatpak tercih edilen uygulama kaynağıdır; Flathub yapılandırılmıştır.',
+      m2: '32 bit ve 64 bit desteği dahildir.',
+      m3: 'Canlı imaj için grafik arayüzlü kurulum.',
+      m4: 'Canlı imaj ve kurulu sistem için özel Anatol-X GRUB teması.',
+      i_eyebrow: '02 / İçinde neler var?', i_title: 'Detaylar önemlidir.',
+      i_sub: 'Anatol-X geliştirilmeye devam ediyor. Bu bilgiler mevcut yapılandırmayı anlatır ve yayınlanmadan önce değişebilir.',
+      i_warn: 'Liquorix çekirdeği standart Secure Boot için imzalı değildir. Özel imzalama yapılmadıysa Secure Boot’u kapatmak gerekebilir. Donanım ve sürücü uyumluluğu test edilmelidir.',
+      k_eyebrow: 'Uyumluluk notları', k_title: 'Bilmekte fayda var.',
+      k1t: 'Mimari', k1: 'Mevcut geliştirme imajı amd64 / x86-64 mimarisini hedefler.',
+      k2: 'Liquorix çekirdekleri standart Secure Boot için imzalı değildir. Uygun bir özel imzalama ve kayıt düzeni kullanılmadıkça Secure Boot’u kapatmak gerekebilir.',
+      k3t: 'Donanım', k3: 'Ekran kartı sürücüleri, Wi-Fi ve diğer donanımlar kullanılacak cihazda test edilmelidir.',
+      k4: 'Uyumluluk uygulamaya göre değişir. Bazı Windows yazılımları, oyunlar ve hile koruma sistemleri çalışmayabilir.',
+      r_eyebrow: 'Sırada ne var?', r_title: 'Çok yakında.',
+      r_text: 'Anatol-X üzerinde çalışmaya devam ediyoruz. Herkese açık sürüm hazır olduğunda indirme bilgilerini burada paylaşacağız.',
+      r_date_l: 'Anatol-X 1.0 Çıkış Tarihi:',
+      r_dl: 'Sürüm hazır olduğunda indirme bilgileri ve kurulum yönergeleri bu web sitesinde paylaşılacaktır.',
+      t_eyebrow: 'Geliştiriciler ve çekirdek ekip', t_title: 'Arkasındaki isimler.',
+      n_eyebrow: 'Geri bildirim ve iletişim', n_title: 'Bir sorun mu buldun ya da bir fikrin mi var?',
+      n_issue_t: 'Issue aç', n_issue: 'Geri bildirimler, hata raporları ve yeni fikirler bizim için değerli.',
+      n_m1: 'Birincil e-posta', n_m2: 'İkincil e-posta', n_apt: 'Paketler',
+      ft_text: 'Anatolia Labs tarafından geliştirilen Debian tabanlı bir Linux deneyimi.',
+      ft_links: 'Bağlantılar', ft_thanks: 'Teşekkürler', ft_made: 'Anatolia Labs tarafından yapıldı',
+      ft_lic: '<a href="https://github.com/AnatoliaLabs/Anatol-X/blob/main/LICENSE" target="_blank" rel="noopener" style="text-decoration:underline">GNU GPL v3.0</a> ile lisanslıdır. Üçüncü taraf bileşenlerin kendi lisansları olabilir.'
+    }
+  };
 
-      button.addEventListener("click", () => {
-        const english = document.documentElement.lang !== "en";
-        document.documentElement.lang = english ? "en" : "tr";
-        button.textContent = english ? "TR" : "EN";
-        button.setAttribute("aria-label", english ? "Türkçeye geç" : "Switch to English");
-        document.title = english
-          ? "Anatol-X — Make it your own"
-          : "Anatol-X — Kendi yolunu aç";
-      });
-    })();
-  </script>
+  var langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'en'];
+  var cur = /^tr\b/i.test(langs[0] || '') ? 'tr' : 'en';
+  try { var saved = localStorage.getItem('anatolx-lang'); if (saved === 'tr' || saved === 'en') cur = saved; } catch (e) {}
+
+  var DATE = new Date('2027-02-09T00:00:00+03:00');
+
+  function setLang(l) {
+    cur = l;
+    var d = T[l];
+    document.documentElement.lang = l;
+    document.title = d.title;
+    document.getElementById('metaDesc').setAttribute('content', d.desc);
+    document.querySelectorAll('[data-i18n]').forEach(function (el) { var k = el.getAttribute('data-i18n'); if (d[k] != null) el.textContent = d[k]; });
+    document.querySelectorAll('[data-i18n-html]').forEach(function (el) { var k = el.getAttribute('data-i18n-html'); if (d[k] != null) el.innerHTML = d[k]; });
+    document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === l); });
+    var loc = l === 'tr' ? 'tr-TR' : 'en-US';
+    var opts = { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Europe/Istanbul' };
+    document.getElementById('relDate').textContent = DATE.toLocaleDateString(loc, opts);
+    document.getElementById('cd-date').textContent = '→ ' + DATE.toLocaleDateString(loc, opts);
+    try { localStorage.setItem('anatolx-lang', l); } catch (e) {}
+  }
+  document.querySelectorAll('.lang button').forEach(function (b) { b.addEventListener('click', function () { setLang(b.dataset.lang); }); });
+  setLang(cur);
+
+  /* ---------- logo with fallback ---------- */
+  var RAW = 'https://raw.githubusercontent.com/AnatoliaLabs/Anatol-X/main/assets/logo.png';
+  document.querySelectorAll('img[data-logo]').forEach(function (img) {
+    img.addEventListener('error', function once() {
+      img.removeEventListener('error', once);
+      if (img.src !== RAW) img.src = RAW;
+    });
+    img.src = 'assets/logo.png';
+  });
+  document.getElementById('yr').textContent = new Date().getFullYear();
+
+  /* ---------- countdown ---------- */
+  var els = { d: document.getElementById('cd-d'), h: document.getElementById('cd-h'), m: document.getElementById('cd-m'), s: document.getElementById('cd-s') };
+  var box = document.getElementById('cd');
+  var last = {};
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function put(k, v) {
+    var t = k === 'd' ? (v > 99 ? String(v) : pad(v)) : pad(v);
+    if (last[k] !== t) { last[k] = t; els[k].textContent = t; els[k].classList.remove('tick'); void els[k].offsetWidth; els[k].classList.add('tick'); }
+  }
+  function tick() {
+    var diff = DATE.getTime() - Date.now();
+    if (diff <= 0) { box.classList.add('done'); return false; }
+    box.classList.remove('done');
+    var s = Math.floor(diff / 1000);
+    put('d', Math.floor(s / 86400)); put('h', Math.floor(s % 86400 / 3600)); put('m', Math.floor(s % 3600 / 60)); put('s', s % 60);
+    return true;
+  }
+  if (tick()) { var iv = setInterval(function () { if (!tick()) clearInterval(iv); }, 1000); }
+
+  /* ---------- nav scroll ---------- */
+  var nav = document.getElementById('nav');
+  addEventListener('scroll', function () { nav.classList.toggle('scrolled', scrollY > 20); }, { passive: true });
+
+  /* ---------- reveal ---------- */
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: .12, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
+
+  /* ---------- card spotlight ---------- */
+  document.querySelectorAll('.card').forEach(function (c) {
+    c.addEventListener('pointermove', function (e) {
+      var r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+
+  /* ---------- logo parallax ---------- */
+  var art = document.getElementById('art'), lw = document.getElementById('logoWrap');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce) {
+    addEventListener('pointermove', function (e) {
+      var x = (e.clientX / innerWidth - .5), y = (e.clientY / innerHeight - .5);
+      lw.style.transform = 'translate(' + (x * 22) + 'px,' + (y * 22) + 'px) rotateY(' + (x * 10) + 'deg) rotateX(' + (-y * 10) + 'deg)';
+    }, { passive: true });
+  }
+
+  /* ---------- particle network ---------- */
+  var cv = document.getElementById('bgCanvas'), ctx = cv.getContext('2d');
+  var W, H, pts = [], mouse = { x: -999, y: -999 }, dpr = Math.min(devicePixelRatio || 1, 2);
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = Math.min(90, Math.floor(W * H / 20000));
+    pts = [];
+    for (var i = 0; i < n; i++) pts.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3, r: Math.random() * 1.4 + .4 });
+  }
+  addEventListener('resize', resize); resize();
+  addEventListener('pointermove', function (e) { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < pts.length; i++) {
+      var p = pts[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fillStyle = 'rgba(105,244,227,.55)'; ctx.fill();
+      for (var j = i + 1; j < pts.length; j++) {
+        var q = pts[j], dx = p.x - q.x, dy = p.y - q.y, dd = dx * dx + dy * dy;
+        if (dd < 17000) { ctx.strokeStyle = 'rgba(105,244,227,' + (0.13 * (1 - dd / 17000)) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); }
+      }
+      var mx = p.x - mouse.x, my = p.y - mouse.y, md = mx * mx + my * my;
+      if (md < 24000) { ctx.strokeStyle = 'rgba(79,140,255,' + (0.35 * (1 - md / 24000)) + ')'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); }
+    }
+    requestAnimationFrame(draw);
+  }
+  if (reduce) { draw = function () {}; } else { draw(); }
+})();
+</script>
 </body>
 </html>
