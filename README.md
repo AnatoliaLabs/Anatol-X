@@ -87,7 +87,7 @@ the latest development build.
 
 ## Developers & core team
 
-- **Yusuf Baran Kolsuzoğlu** — [@TheE1even11](https://github.com/yusufbaran11)
+- **Yusuf Baran Kolsuzoğlu** — [@yusufbaran11](https://github.com/yusufbaran11)
 - **Kağan Kırıktaş** — [@C-Stone-Labs](https://github.com/C-Stone-Labs)
 - **Cuma Turan Yenilmez** — [@cumaturanyenilmez-rgb](https://github.com/cumaturanyenilmez-rgb)
 - **Ali Turan Dal** — [@ATDNexus](https://github.com/ATDNexus)
