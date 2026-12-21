@@ -1,6 +1,20 @@
 #!/bin/sh
 set -e
 
+ensure_diversion() {
+    hook_path=$1 hook_owner=$2 hook_to="${1}.distrib"
+    current_owner=$(dpkg-divert --listpackage "$hook_path")
+    case "$current_owner" in
+        '') dpkg-divert --package "$hook_owner" --add --rename --divert "$hook_to" "$hook_path" ;;
+        "$hook_owner") ;;
+        *) echo "Conflicting diversion of $hook_path by $current_owner" >&2; return 1 ;;
+    esac
+    [ "$(dpkg-divert --listpackage "$hook_path")" = "$hook_owner" ] &&
+    [ "$(dpkg-divert --truename "$hook_path")" = "$hook_to" ] || {
+        echo "Unexpected diversion for $hook_path" >&2; return 1;
+    }
+}
+
 # 1. İstenmeyen Tarayıcıları, KWallet'ı ve KDE Hoş Geldiniz Uygulamasını Tek Tek Güvenle Temizle
 echo "--> Eski tarayıcılar, cüzdan servisleri ve KDE plasma-welcome kaldırılıyor..."
 export DEBIAN_FRONTEND=noninteractive
@@ -28,8 +42,8 @@ fi
 echo "--> Flathub deposu ekleniyor..."
 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
-# 3. Canlı Kullanıcı İzinleri
-echo "%sudo ALL=(ALL:ALL) NOPASSWD: ALL" >> /etc/sudoers
+# 3. Debian live-config grants the live user passwordless sudo at boot.
+# Never grant passwordless sudo to the entire sudo group in the image.
 
 # 4. KInfoCenter ve Başlat Menüsü Logosu (logo.png — KDE varsayılan tekli alt panel düzeni korunur)
 if [ -f /usr/share/icons/anatolx/logo.png ]; then
@@ -51,20 +65,16 @@ if [ -f /usr/share/icons/anatolx/logo.png ]; then
         /usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/config/main.xml \
         /usr/share/plasma/plasmoids/org.kde.plasma.kicker/contents/config/main.xml; do
         if [ -f "$kxml" ]; then
-            if ! dpkg-divert --list "$kxml" | grep -qF "$kxml"; then
-                dpkg-divert --package anatolx-desktop --add --rename --divert "${kxml}.distrib" "$kxml"
-                cp -a "${kxml}.distrib" "$kxml"
-            fi
+            ensure_diversion "$kxml" anatolx-desktop
+            [ ! -f "${kxml}.distrib" ] || cp -a "${kxml}.distrib" "$kxml"
             sed -i 's|<default>start-here-kde[^<]*</default>|<default>file:///usr/share/icons/anatolx/logo.png</default>|g' "$kxml"
         fi
     done
 
     KTOOLS="/usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/code/tools.js"
     if [ -f "$KTOOLS" ]; then
-        if ! dpkg-divert --list "$KTOOLS" | grep -qF "$KTOOLS"; then
-            dpkg-divert --package anatolx-desktop --add --rename --divert "${KTOOLS}.distrib" "$KTOOLS"
-            cp -a "${KTOOLS}.distrib" "$KTOOLS"
-        fi
+        ensure_diversion "$KTOOLS" anatolx-desktop
+        [ ! -f "${KTOOLS}.distrib" ] || cp -a "${KTOOLS}.distrib" "$KTOOLS"
         sed -i 's|const defaultIconName = "start-here-kde-symbolic";|const defaultIconName = "file:///usr/share/icons/anatolx/logo.png";|g' "$KTOOLS"
     fi
 fi
@@ -139,8 +149,19 @@ echo "--> [Anatol-X] Fluent ikon, imleç, KDE Plasma ve GTK temaları kuruluyor.
 rm -rf /tmp/fluent-src /tmp/fluent-home
 mkdir -p /tmp/fluent-src /tmp/fluent-home /usr/share/icons /usr/share/themes
 
+# Pin source revisions so a later upstream change cannot silently change a build.
+# Revisions still require review and deliberate updates by maintainers.
+clone_pinned() {
+    repo="$1" revision="$2" dest="$3"
+    git init -q "$dest"
+    git -C "$dest" remote add origin "https://github.com/$repo.git"
+    git -C "$dest" fetch --depth 1 origin "$revision"
+    git -C "$dest" checkout --detach FETCH_HEAD
+    [ "$(git -C "$dest" rev-parse HEAD)" = "$revision" ]
+}
+
 # 6a. Fluent İkon Teması (tüm renk varyantları) + Fluent İmleç Teması
-git clone --depth 1 https://github.com/vinceliuice/Fluent-icon-theme.git /tmp/fluent-src/Fluent-icon-theme
+clone_pinned vinceliuice/Fluent-icon-theme c8a244f571ef8fb47812bdc9dbce76546cedce69 /tmp/fluent-src/Fluent-icon-theme
 HOME=/tmp/fluent-home bash /tmp/fluent-src/Fluent-icon-theme/install.sh -a -d /usr/share/icons
 rm -rf /usr/share/icons/Fluent-cursors /usr/share/icons/Fluent-dark-cursors
 cp -r /tmp/fluent-src/Fluent-icon-theme/cursors/dist /usr/share/icons/Fluent-cursors
@@ -148,12 +169,12 @@ cp -r /tmp/fluent-src/Fluent-icon-theme/cursors/dist-dark /usr/share/icons/Fluen
 chmod -R a+rX /usr/share/icons/Fluent-cursors /usr/share/icons/Fluent-dark-cursors
 
 # 6b. Fluent KDE Teması (Global Tema, Renkler, Kvantum, Plasma Biçemi, Aurorae Pencere Dekorasyonları; SDDM kurulmaz)
-git clone --depth 1 https://github.com/vinceliuice/Fluent-kde.git /tmp/fluent-src/Fluent-kde
+clone_pinned vinceliuice/Fluent-kde 44794f29c89de994b0179aebabd2f5776c90d236 /tmp/fluent-src/Fluent-kde
 HOME=/tmp/fluent-home bash /tmp/fluent-src/Fluent-kde/install.sh -t all
 HOME=/tmp/fluent-home bash /tmp/fluent-src/Fluent-kde/install.sh --round -t all
 
 # 6c. Fluent GTK3 / GTK4 Uygulama Biçemi
-git clone --depth 1 https://github.com/vinceliuice/Fluent-gtk-theme.git /tmp/fluent-src/Fluent-gtk-theme
+clone_pinned vinceliuice/Fluent-gtk-theme 7a49a464b0188c340101c52965c18190b1c694cf /tmp/fluent-src/Fluent-gtk-theme
 HOME=/tmp/fluent-home bash /tmp/fluent-src/Fluent-gtk-theme/install.sh -d /usr/share/themes
 
 rm -rf /tmp/fluent-src /tmp/fluent-home
@@ -269,18 +290,14 @@ PYEOF
 for lnf in org.kde.breezedark.desktop org.kde.breeze.desktop org.kde.breezetwilight.desktop; do
     LNF_DEF="/usr/share/plasma/look-and-feel/${lnf}/contents/defaults"
     if [ -f "$LNF_DEF" ]; then
-        if ! dpkg-divert --list "$LNF_DEF" | grep -qF "$LNF_DEF"; then
-            dpkg-divert --package anatolx-desktop --add --rename --divert "${LNF_DEF}.distrib" "$LNF_DEF"
-            cp -a "${LNF_DEF}.distrib" "$LNF_DEF"
-        fi
+        ensure_diversion "$LNF_DEF" anatolx-desktop
+        [ ! -f "${LNF_DEF}.distrib" ] || cp -a "${LNF_DEF}.distrib" "$LNF_DEF"
         sed -i -e 's|^Image=Next$|Image=AnatolX|g' "$LNF_DEF"
     fi
 
     LNF_LAYOUT="/usr/share/plasma/look-and-feel/${lnf}/contents/layouts/org.kde.plasma.desktop-layout.js"
     if [ -f "$LNF_LAYOUT" ]; then
-        if ! dpkg-divert --list "$LNF_LAYOUT" | grep -qF "$LNF_LAYOUT"; then
-            dpkg-divert --package anatolx-desktop --add --rename --divert "${LNF_LAYOUT}.distrib" "$LNF_LAYOUT"
-        fi
+        ensure_diversion "$LNF_LAYOUT" anatolx-desktop
         cat > "$LNF_LAYOUT" <<EOF
 loadTemplate("org.kde.plasma.desktop.defaultPanel")
 
@@ -315,10 +332,8 @@ fi
 # 8. SDDM Giriş Ekranı Klavye Düzeni Eşitlemesi (temayı değiştirmeden /etc/default/keyboard düzenini uygular)
 SDDM_XSETUP="/usr/share/sddm/scripts/Xsetup"
 if [ -f "$SDDM_XSETUP" ]; then
-    if ! dpkg-divert --list "$SDDM_XSETUP" | grep -qF "$SDDM_XSETUP"; then
-        dpkg-divert --package anatolx-system --add --rename --divert "${SDDM_XSETUP}.distrib" "$SDDM_XSETUP"
-        cp -a "${SDDM_XSETUP}.distrib" "$SDDM_XSETUP"
-    fi
+    ensure_diversion "$SDDM_XSETUP" anatolx-system
+    [ ! -f "${SDDM_XSETUP}.distrib" ] || cp -a "${SDDM_XSETUP}.distrib" "$SDDM_XSETUP"
     if ! grep -q "Anatol-X SDDM Keyboard Sync" "$SDDM_XSETUP"; then
         cat >> "$SDDM_XSETUP" <<'EOF'
 
@@ -343,12 +358,11 @@ for csf in /usr/share/calamares/helpers/calamares-sources-final /usr/sbin/calama
     fi
 done
 
-# 10. grub-btrfs (kaynaktan kurulum, başarısız olursa derlemeyi durdurmaz) ve Temel Servisler
+# 10. grub-btrfs (pinned upstream revision) and core services
 echo "--> grub-btrfs kuruluyor..."
-if git clone --depth 1 https://github.com/Antynea/grub-btrfs.git /tmp/grub-btrfs; then
-    (cd /tmp/grub-btrfs && make install) || echo "!!! UYARI: grub-btrfs kurulamadi !!!"
-    systemctl enable grub-btrfsd || true
-fi
+clone_pinned Antynea/grub-btrfs 38cd2fa419e4c1c0f1e345a374b37c040c170047 /tmp/grub-btrfs
+(cd /tmp/grub-btrfs && make install)
+systemctl enable grub-btrfsd
 rm -rf /tmp/grub-btrfs
 
 systemctl enable NetworkManager || true

@@ -103,6 +103,24 @@ EOF
     fi
 }
 
+# live-build temporarily owns this exact local diversion until chroot_hacks.
+# Release it before installing anatolx-system, which registers its own
+# package-owned diversion. Do not move or delete either os-release file.
+# Unknown local diversions and non-live systems are never modified here.
+prepare_live_os_release_diversion() {
+    _live_release=$1
+    _live_marker=$2
+    [ -e "$_live_marker" ] || return 0
+    [ "$(dpkg-divert --listpackage "$_live_release")" = LOCAL ] || return 0
+    if [ "$(dpkg-divert --truename "$_live_release")" != "${_live_release}.debootstrap" ]; then
+        echo "Unexpected local diversion for $_live_release; refusing to modify it." >&2
+        return 1
+    fi
+    dpkg-divert --local --remove --no-rename \
+        --divert "${_live_release}.debootstrap" "$_live_release"
+}
+prepare_live_os_release_diversion /etc/os-release /.live-build
+
 # includes.chroot ile yerleştirilen signed-by anahtarı ve kaynak tanımı kullanılır.
 # İndeks veya imza hatasında eski önbellekle devam etmek yerine derlemeyi durdur.
 export DEBIAN_FRONTEND=noninteractive
@@ -113,7 +131,7 @@ apt-get install -y --no-install-recommends \
     -o Dpkg::Options::="--force-confdef" \
     -o Dpkg::Options::="--force-confold" \
     anatolx-keyring anatolx-system anatolx-desktop \
-    anatolium ax-center anatolx-welcome cobblestone forge nexo
+    anatolium ax-center anatolx-welcome cobblestone forge nexo anatol-x-store
 
 configure_welcome_autostart anatolx-welcome
 
