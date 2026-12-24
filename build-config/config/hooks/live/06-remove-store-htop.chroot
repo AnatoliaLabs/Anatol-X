@@ -28,8 +28,8 @@ for package in htop plasma-discover plasma-discover-common \
         exit 1
     fi
 done
-# APT must not remove the desktop or Flatpak as collateral damage.
-for package in plasma-workspace kde-plasma-desktop flatpak; do
+# APT must not remove the desktop, Flatpak, or Anatol-X Store as collateral damage.
+for package in plasma-workspace kde-plasma-desktop flatpak anatol-x-store; do
     if ! installed "$package"; then
         echo "HATA: Gerekli paket kaldirildi: $package" >&2
         exit 1

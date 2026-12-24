@@ -1,6 +1,10 @@
 #!/bin/sh
 # Anatol-X kurulum sonrası hedef sistem (target chroot) yapılandırma ve temizlik betiği.
 # Calamares shellprocess modülü tarafından kurulan sistemin içinde (dontChroot: false) çalıştırılır.
+set -eu
+
+# Remove live-only authorization before anything else can fail.
+rm -f /etc/sudoers.d/live /etc/sudoers.d/anatolx-live
 
 export DEBIAN_FRONTEND=noninteractive
 export LC_ALL=C
@@ -80,48 +84,11 @@ EOF
     fi
 fi
 
-# 2. Calamares kurulumcusunu, canlı (live) ortam paketlerini ve KDE plasma-welcome'ı kurulan sistemden tamamen kaldır
-for pkg in \
-    calamares-settings-debian \
-    calamares \
-    live-boot \
-    live-boot-doc \
-    live-config \
-    live-config-doc \
-    live-config-systemd \
-    live-tools \
-    live-task-localisation \
-    live-task-recommended \
-    plasma-welcome; do
-    if dpkg-query -W -f='${db:Status-Status}\n' "$pkg" 2>/dev/null | grep -qx "installed"; then
-        apt-get purge -y "$pkg" || dpkg --purge --force-all "$pkg" || true
+# Remove only live-specific packages before initramfs is generated. Do not run
+# autoremove: it can remove unrelated manually desired system packages.
+for pkg in live-boot live-boot-doc live-config live-config-doc live-config-systemd \
+           live-tools live-task-localisation live-task-recommended; do
+    if dpkg-query -W -f='${db:Status-Status}\n' "$pkg" 2>/dev/null | grep -qx installed; then
+        apt-get purge -y "$pkg"
     fi
 done
-
-apt-get autoremove --purge -y || true
-
-# Olası masaüstü/menü kısayollarını ve yapılandırma kalıntılarını sil
-rm -rf /etc/calamares \
-       /usr/share/calamares \
-       /usr/share/applications/calamares.desktop \
-       /usr/share/applications/calamares-install-debian.desktop \
-       /usr/share/applications/org.kde.plasma-welcome.desktop \
-       /etc/xdg/autostart/calamares-desktop-icon.desktop \
-       /etc/xdg/autostart/*plasma-welcome* \
-       /usr/bin/calamares \
-       /usr/bin/calamares-install-debian \
-       /usr/bin/add-calamares-desktop-icon \
-       /usr/bin/plasma-welcome \
-       /usr/share/metainfo/org.kde.plasma-welcome.appdata.xml || true
-
-rm -f /home/*/Desktop/*calamares*.desktop \
-      /home/*/Masaüstü/*calamares*.desktop \
-      /etc/skel/Desktop/*calamares*.desktop || true
-
-if command -v update-desktop-database >/dev/null 2>&1; then
-    update-desktop-database /usr/share/applications 2>/dev/null || true
-fi
-
-# Betiğin kendisini kurulu sistemden temizle
-rm -f /usr/sbin/anatolx-postinstall-cleanup
-exit 0

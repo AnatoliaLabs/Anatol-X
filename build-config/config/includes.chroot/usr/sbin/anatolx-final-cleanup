@@ -1,0 +1,20 @@
+#!/bin/sh
+# Final target-system cleanup, after Debian source handling and initramfs.
+set -eu
+export DEBIAN_FRONTEND=noninteractive
+for pkg in calamares-settings-debian calamares plasma-welcome; do
+    if dpkg-query -W -f='${db:Status-Status}\n' "$pkg" 2>/dev/null | grep -qx installed; then
+        apt-get purge -y "$pkg"
+    fi
+done
+# Do not use autoremove or force dpkg through dependency errors.
+rm -rf /etc/calamares /usr/share/calamares
+rm -f /usr/share/applications/calamares.desktop \
+      /usr/share/applications/calamares-install-debian.desktop \
+      /etc/xdg/autostart/calamares-desktop-icon.desktop \
+      /home/*/Desktop/*calamares*.desktop /home/*/Masaüstü/*calamares*.desktop \
+      /etc/skel/Desktop/*calamares*.desktop
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications
+fi
+rm -f /usr/sbin/anatolx-postinstall-cleanup /usr/sbin/anatolx-final-cleanup

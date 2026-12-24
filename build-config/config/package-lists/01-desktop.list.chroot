@@ -31,7 +31,7 @@ systemsettings
 bluedevil
 print-manager
 
-# Flatpak ayarlari ve masaustu portallari (magaza uygulamasi dahil degil)
+# Flatpak settings and desktop portals (Anatol-X Store is installed by the custom APT hook)
 kde-config-flatpak
 xdg-desktop-portal
 xdg-desktop-portal-kde
@@ -52,3 +52,7 @@ ark
 kate
 kde-spectacle
 gwenview
+
+# Temporary: OBS Studio and its standard plugins
+obs-studio
+obs-plugins
